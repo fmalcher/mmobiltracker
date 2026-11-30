@@ -19,6 +19,8 @@ export interface TripGroup {
   /** First day of the month, 'YYYY-MM-01'. */
   month: string;
   trips: TripState[];
+  /** Total trips in this month, even when truncated by a page limit. */
+  total: number;
 }
 
 /** Newest first. Unreadable trips of a newer app version go to the top. */
@@ -28,13 +30,24 @@ export function sortTrips(trips: readonly TripState[]): TripState[] {
   return [...trips].sort((a, b) => compare(key(b), key(a)));
 }
 
-export function groupByMonth(trips: readonly TripState[]): TripGroup[] {
+export function groupByMonth(trips: readonly TripState[], limit = Infinity): TripGroup[] {
   const groups: TripGroup[] = [];
+  let shown = 0;
   for (const trip of trips) {
     const month = `${trip.current.date.slice(0, 7)}-01`;
     const last = groups.at(-1);
-    if (last?.month === month) last.trips.push(trip);
-    else groups.push({ month, trips: [trip] });
+    if (last?.month === month) {
+      last.total++;
+      if (shown < limit) {
+        last.trips.push(trip);
+        shown++;
+      }
+    } else if (shown < limit) {
+      groups.push({ month, trips: [trip], total: 1 });
+      shown++;
+    } else {
+      break;
+    }
   }
   return groups;
 }

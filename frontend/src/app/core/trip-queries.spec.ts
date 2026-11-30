@@ -38,11 +38,31 @@ describe('trip queries', () => {
     expect(suggestStops(stops, 'SUD').map((s) => s.label)).toEqual(['Südplatz', 'Am Südplatz']);
     expect(suggestStops(stops, 'strasse').map((s) => s.label)).toEqual(['Straße']);
   });
-  it('sorts newest first and groups by month', () => {
-    const trips = buildTrips([trip('A', 'B', '2026-10-31'), trip('C', 'D', '2026-11-02')]);
-    expect(groupByMonth(sortTrips(trips)).map((g) => g.month)).toEqual([
-      '2026-11-01',
-      '2026-10-01',
+  it('sorts newest first and groups by month with counts', () => {
+    const trips = buildTrips([
+      trip('A', 'B', '2026-10-31'),
+      trip('C', 'D', '2026-11-02'),
+      trip('E', 'F', '2026-11-15'),
+    ]);
+    expect(groupByMonth(sortTrips(trips)).map((g) => [g.month, g.trips.length, g.total])).toEqual([
+      ['2026-11-01', 2, 2],
+      ['2026-10-01', 1, 1],
+    ]);
+  });
+  it('keeps the full monthly total when a page limit cuts through a month', () => {
+    const trips = sortTrips(
+      buildTrips([
+        trip('A', 'B', '2026-11-10'),
+        trip('C', 'D', '2026-11-05'),
+        trip('E', 'F', '2026-10-20'),
+        trip('G', 'H', '2026-10-15'),
+        trip('I', 'J', '2026-10-01'),
+        trip('K', 'L', '2026-09-25'),
+      ]),
+    );
+    expect(groupByMonth(trips, 3).map((g) => [g.month, g.trips.length, g.total])).toEqual([
+      ['2026-11-01', 2, 2],
+      ['2026-10-01', 1, 3],
     ]);
   });
 });

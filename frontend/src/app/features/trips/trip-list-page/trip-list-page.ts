@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, I18nPluralPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TripState } from '@mmobiltracker/shared';
@@ -10,7 +10,7 @@ import { SyncButton } from '../../sync/sync-button/sync-button';
 const PAGE = 100;
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, RouterLink, SyncButton],
+  imports: [CurrencyPipe, DatePipe, I18nPluralPipe, RouterLink, SyncButton],
   selector: 'app-trip-list-page',
   styleUrl: './trip-list-page.scss',
   templateUrl: './trip-list-page.html',
@@ -23,12 +23,14 @@ export class TripListPage {
   protected readonly unreadableCount = computed(
     () => this.store.trips().length - this.#readable().length,
   );
-  protected readonly groups = computed(() =>
-    groupByMonth(this.#readable().slice(0, this.#limit())),
-  );
+  protected readonly groups = computed(() => groupByMonth(this.#readable(), this.#limit()));
   protected readonly hasMore = computed(() => this.#readable().length > this.#limit());
 
   protected readonly defaultCity = DEFAULT_CITY;
+  protected readonly tripCountMapping: Record<string, string> = {
+    '=1': '# Fahrt',
+    other: '# Fahrten',
+  };
 
   protected openLabel(trip: TripState): string {
     if (trip.conflict) return 'Version auswählen';
