@@ -11,7 +11,7 @@
   #picker
   type="button"
   class="btn btn--plain w-full"
-  [attr.aria-disabled]="busy()"
+  [aria-disabled]="busy()"
   (click)="busy() || file.click()"
 >
   JSON-Datei importieren
@@ -35,14 +35,14 @@
         <button
           type="button"
           class="btn btn--primary"
-          [attr.aria-busy]="busy()"
-          [attr.aria-disabled]="busy()"
+          [aria-busy]="busy()"
+          [aria-disabled]="busy()"
           (click)="confirm(current)"
         >
           Importieren
         </button>
       }
-      <button type="button" class="btn btn--plain" [attr.aria-disabled]="busy()" (click)="cancel()">
+      <button type="button" class="btn btn--plain" [aria-disabled]="busy()" (click)="cancel()">
         {{ current.added > 0 ? 'Abbrechen' : 'Schließen' }}
       </button>
     </div>

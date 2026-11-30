@@ -1,13 +1,13 @@
 <fieldset class="min-w-0">
   <legend class="mb-2 text-lg font-bold">{{ legend() }}</legend>
   @if (favorites().length > 0) {
-    <ul class="favorites" [attr.aria-label]="'Häufige Haltestellen für ' + legend()">
+    <ul class="favorites" [aria-label]="'Häufige Haltestellen für ' + legend()">
       @for (stop of favorites(); track stop.name + '|' + stop.city) {
         <li class="flex-none">
           <button
             type="button"
             class="chip"
-            [attr.aria-pressed]="isSelected(stop)"
+            [aria-pressed]="isSelected(stop)"
             (click)="select(stop)"
           >
             {{ stop.name }}

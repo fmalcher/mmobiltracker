@@ -19,7 +19,7 @@
   }
 
   @for (group of groups(); track group.month) {
-    <section class="mb-6" [attr.aria-labelledby]="'month-' + group.month">
+    <section class="mb-6" [aria-labelledby]="'month-' + group.month">
       <h2 class="mb-2 font-bold text-muted" [id]="'month-' + group.month">
         {{ group.month | date: 'LLLL yyyy' }} ({{ group.total | i18nPlural: tripCountMapping }})
       </h2>
@@ -61,7 +61,7 @@
                 <a
                   class="btn px-2! text-brand"
                   [routerLink]="['/trips', trip.tripId]"
-                  [attr.aria-label]="
+                  [aria-label]="
                     openLabel(trip) +
                     ': ' +
                     trip.current.from.name +
@@ -74,7 +74,7 @@
                   class="btn px-2! text-brand"
                   routerLink="/trips/new"
                   [queryParams]="{ returnOf: trip.tripId }"
-                  [attr.aria-label]="
+                  [aria-label]="
                     'Rückfahrt erfassen: ' +
                     trip.current.to.name +
                     ' nach ' +

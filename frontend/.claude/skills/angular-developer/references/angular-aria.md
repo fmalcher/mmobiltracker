@@ -335,7 +335,7 @@ Groups related controls (like text formatting).
     <button
       ngToolbarWidget
       type="button"
-      [attr.aria-pressed]="bold()"
+      [aria-pressed]="bold()"
       (click)="bold.set(!bold())"
       class="tool-btn"
     >
@@ -344,7 +344,7 @@ Groups related controls (like text formatting).
     <button
       ngToolbarWidget
       type="button"
-      [attr.aria-pressed]="italic()"
+      [aria-pressed]="italic()"
       (click)="italic.set(!italic())"
       class="tool-btn"
     >

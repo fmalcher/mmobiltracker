@@ -3,8 +3,8 @@
   class="btn w-full"
   [class.btn--primary]="highlighted()"
   [class.btn--soft]="!highlighted()"
-  [attr.aria-busy]="engine.syncing()"
-  [attr.aria-disabled]="engine.syncing()"
+  [aria-busy]="engine.syncing()"
+  [aria-disabled]="engine.syncing()"
   (click)="engine.syncNow()"
 >
   <svg

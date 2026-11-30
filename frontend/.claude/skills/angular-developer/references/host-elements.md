@@ -11,7 +11,7 @@ Use the `host` property in the `@Component` decorator to bind properties, attrib
   selector: 'custom-slider',
   host: {
     'role': 'slider', // Static attribute
-    '[attr.aria-valuenow]': 'value', // Attribute binding
+    '[aria-valuenow]': 'value', // Attribute binding
     '[class.active]': 'isActive()', // Class binding
     '[style.color]': 'color()', // Style binding
     '[tabIndex]': 'disabled ? -1 : 0', // Property binding

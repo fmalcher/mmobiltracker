@@ -12,8 +12,8 @@
   aria-required="true"
   [id]="inputId()"
   [attr.enterkeyhint]="enterKeyHint()"
-  [attr.aria-invalid]="showError()"
-  [attr.aria-describedby]="showError() ? inputId() + '-error' : null"
+  [aria-invalid]="showError()"
+  [aria-describedby]="showError() ? inputId() + '-error' : null"
   [value]="value()"
   (valueChange)="onValueChange($event)"
   [expanded]="open()"
@@ -28,7 +28,7 @@
     class="options"
     [class.options--end]="popupAlign() === 'end'"
     [id]="inputId() + '-list'"
-    [attr.aria-label]="'Vorschläge für ' + label()"
+    [aria-label]="'Vorschläge für ' + label()"
     [activeDescendant]="activeId()"
     (keydown)="onListKey($event)"
     (mousedown)="$event.preventDefault()"
@@ -38,7 +38,7 @@
         role="option"
         class="option"
         [id]="optionId($index)"
-        [attr.aria-selected]="$index === activeIndex()"
+        [aria-selected]="$index === activeIndex()"
         (click)="pick(option)"
       >
         <span>{{ option.label }}</span>

@@ -16,8 +16,8 @@
         class="input date"
         aria-required="true"
         [formField]="tripForm.date"
-        [attr.aria-invalid]="tripForm.date().touched() && tripForm.date().invalid()"
-        [attr.aria-describedby]="
+        [aria-invalid]="tripForm.date().touched() && tripForm.date().invalid()"
+        [aria-describedby]="
           tripForm.date().touched() && tripForm.date().invalid() ? 'date-error' : null
         "
       />
@@ -36,8 +36,8 @@
         enterkeyhint="done"
         class="input"
         [formField]="tripForm.price"
-        [attr.aria-invalid]="tripForm.price().touched() && tripForm.price().invalid()"
-        [attr.aria-describedby]="
+        [aria-invalid]="tripForm.price().touched() && tripForm.price().invalid()"
+        [aria-describedby]="
           tripForm.price().touched() && tripForm.price().invalid() ? 'price-error' : null
         "
       />
@@ -63,8 +63,8 @@
       class="input"
       autocapitalize="sentences"
       [formField]="tripForm.comment"
-      [attr.aria-invalid]="tripForm.comment().touched() && tripForm.comment().invalid()"
-      [attr.aria-describedby]="
+      [aria-invalid]="tripForm.comment().touched() && tripForm.comment().invalid()"
+      [aria-describedby]="
         tripForm.comment().touched() && tripForm.comment().invalid() ? 'comment-error' : null
       "
     ></textarea>
