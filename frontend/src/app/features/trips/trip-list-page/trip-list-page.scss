@@ -1,0 +1,85 @@
+.top {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--line);
+  background: var(--page);
+}
+
+.bottom {
+  position: fixed;
+  z-index: 10;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 1.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--page) 40%);
+
+  &__new {
+    display: flex;
+    max-width: 34rem;
+    min-height: 3.5rem;
+    margin-inline: auto;
+    font-size: 1.125rem;
+  }
+}
+
+// Start and destination joined by a line, like on a network map.
+.route {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+
+  &__stop {
+    position: relative;
+    display: block;
+    padding: 0.125rem 0 0.125rem 1.75rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.5rem;
+      left: 0.125rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 3px solid var(--brand);
+      border-radius: 50%;
+    }
+
+    &:first-child::after {
+      content: '';
+      position: absolute;
+      top: 1.375rem;
+      bottom: -0.5rem;
+      left: 0.4375rem;
+      width: 3px;
+      background: var(--brand);
+    }
+
+    &:last-child::before {
+      background: var(--brand);
+    }
+  }
+
+  &__city {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--on-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  &--warn {
+    background: var(--warn);
+    color: var(--on-warn);
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@mmobiltracker/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node --watch src/main.ts",
+    "start": "node dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@mmobiltracker/shared": "^0.0.0",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
+  }
+}

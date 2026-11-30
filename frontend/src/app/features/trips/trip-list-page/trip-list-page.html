@@ -1,0 +1,108 @@
+<header class="top">
+  <div class="mx-auto grid max-w-xl gap-2 px-4 py-2">
+    <h1 tabindex="-1" class="text-2xl font-bold">Fahrten</h1>
+    <app-sync-button />
+  </div>
+</header>
+
+<main class="mx-auto max-w-xl px-4 pt-4 pb-32">
+  @if (store.conflictCount() > 0) {
+    <p class="mb-4 rounded-2xl bg-warn p-3 text-on-warn">
+      Bei markierten Fahrten gibt es mehrere Versionen. Öffne sie und wähle die richtige aus.
+    </p>
+  }
+  @if (unreadableCount() > 0) {
+    <p class="mb-4 rounded-2xl bg-warn p-3 text-on-warn">
+      {{ unreadableCount() }} Fahrten stammen aus einer neueren Version der App. Aktualisiere die
+      App, um sie zu sehen.
+    </p>
+  }
+
+  @for (group of groups(); track group.month) {
+    <section class="mb-6" [attr.aria-labelledby]="'month-' + group.month">
+      <h2 class="mb-2 font-bold text-muted" [id]="'month-' + group.month">
+        {{ group.month | date: 'LLLL yyyy' }}
+      </h2>
+      <ul class="grid gap-3">
+        @for (trip of group.trips; track trip.tripId) {
+          <li class="card">
+            <article class="p-4 pb-2">
+              <p class="mb-2 flex flex-wrap justify-between gap-x-4 text-sm text-muted">
+                <time [attr.datetime]="trip.current.date">{{
+                  trip.current.date | date: 'EE, dd.MM.yyyy'
+                }}</time>
+                @if (trip.current.priceCents !== null) {
+                  <span>{{ trip.current.priceCents / 100 | currency }}</span>
+                }
+              </p>
+              <h3 class="route">
+                <span class="route__stop">
+                  <span class="sr-only">Von </span>{{ trip.current.from.name }}
+                  @if (trip.current.from.city !== defaultCity) {
+                    <span class="route__city">{{ trip.current.from.city }}</span>
+                  }
+                </span>
+                <span class="route__stop">
+                  <span class="sr-only"> nach </span>{{ trip.current.to.name }}
+                  @if (trip.current.to.city !== defaultCity) {
+                    <span class="route__city">{{ trip.current.to.city }}</span>
+                  }
+                </span>
+              </h3>
+              @if (trip.current.comment) {
+                <p class="mt-2 whitespace-pre-line">{{ trip.current.comment }}</p>
+              }
+              @if (trip.conflict) {
+                <p class="badge badge--warn">Mehrere Versionen</p>
+              } @else if (store.unsyncedTripIds().has(trip.tripId)) {
+                <p class="badge">Noch nicht synchronisiert</p>
+              }
+              <div class="-mx-2 mt-2 flex flex-wrap justify-between">
+                <a
+                  class="btn px-2! text-brand"
+                  [routerLink]="['/trips', trip.tripId]"
+                  [attr.aria-label]="
+                    (trip.conflict ? 'Version auswählen' : 'Bearbeiten') +
+                    ': ' +
+                    trip.current.from.name +
+                    ' nach ' +
+                    trip.current.to.name
+                  "
+                  >{{ trip.conflict ? 'Version auswählen' : 'Bearbeiten' }}</a
+                >
+                <a
+                  class="btn px-2! text-brand"
+                  routerLink="/trips/new"
+                  [queryParams]="{ returnOf: trip.tripId }"
+                  [attr.aria-label]="
+                    'Rückfahrt erfassen: ' +
+                    trip.current.to.name +
+                    ' nach ' +
+                    trip.current.from.name
+                  "
+                >
+                  <span aria-hidden="true">⇄</span> Rückfahrt erfassen
+                </a>
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="card p-6 text-center text-muted">
+      Du hast noch keine Fahrt erfasst. Leg mit „Neue Fahrt“ los.
+    </p>
+  }
+  @if (hasMore()) {
+    <button type="button" class="btn btn--plain w-full" (click)="showMore()">
+      Ältere Fahrten anzeigen
+    </button>
+  }
+</main>
+
+<nav class="bottom" aria-label="Fahrt erfassen">
+  <a routerLink="/trips/new" class="btn btn--primary bottom__new"
+    ><span aria-hidden="true">+</span> Neue Fahrt</a
+  >
+</nav>

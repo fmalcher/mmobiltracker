@@ -1,0 +1,63 @@
+<header class="mx-auto flex max-w-xl items-center px-4 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+  <a routerLink="/trips" class="btn -ml-3"><span aria-hidden="true">←</span> Fahrten</a>
+</header>
+<main class="mx-auto grid max-w-xl gap-6 px-4 pb-32">
+  <div>
+    <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Synchronisation</h1>
+    <app-sync-button />
+  </div>
+
+  <section aria-labelledby="storage" class="card grid gap-3 p-4">
+    <h2 id="storage" class="text-lg font-bold">Daten auf diesem Gerät</h2>
+    <p>
+      @if (persisted()) {
+        Der Browser schützt deine Fahrten vor automatischem Löschen.
+      } @else {
+        Der Browser darf Daten bei Platzmangel löschen. Installiere die App auf dem Startbildschirm
+        und schütze den Speicher.
+      }
+    </p>
+    @if (!persisted()) {
+      <button type="button" class="btn btn--soft" (click)="requestPersistence()">
+        Speicher schützen
+      </button>
+    }
+    <button type="button" class="btn btn--plain" (click)="exportJson()">
+      Alle Daten als JSON exportieren
+    </button>
+  </section>
+
+  <section aria-labelledby="deleted">
+    <h2 id="deleted" class="mb-2 text-lg font-bold">Gelöschte Fahrten</h2>
+    <ul class="grid gap-3">
+      @for (trip of store.deletedTrips(); track trip.tripId) {
+        <li class="card flex flex-wrap items-center justify-between gap-2 p-4">
+          @if (trip.readable) {
+            <span>
+              {{ trip.current.from.name }} nach {{ trip.current.to.name }},
+              <time [attr.datetime]="trip.current.date">{{
+                trip.current.date | date: 'dd.MM.yyyy'
+              }}</time>
+            </span>
+          } @else {
+            <span>Fahrt aus einer neueren Version der App</span>
+          }
+          @if (!trip.readOnly && trip.readable) {
+            <button
+              type="button"
+              class="btn btn--soft"
+              [attr.aria-label]="
+                'Wiederherstellen: ' + trip.current.from.name + ' nach ' + trip.current.to.name
+              "
+              (click)="restore(trip)"
+            >
+              Wiederherstellen
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted">Es gibt keine gelöschten Fahrten.</li>
+      }
+    </ul>
+  </section>
+</main>

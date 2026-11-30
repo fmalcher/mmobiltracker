@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-soft: var(--soft);
+  --color-on-soft: var(--on-soft);
+  --color-warn: var(--warn);
+  --color-on-warn: var(--on-warn);
+  --color-danger: var(--danger);
+}
+
+:root {
+  color-scheme: light;
+  --page: #f3f6f4;
+  --card: #ffffff;
+  --ink: #12211f;
+  --muted: #50605d;
+  --line: #d5dfdc;
+  --field: #748682;
+  --brand: #0b5754;
+  --on-brand: #ffffff;
+  --soft: #dcefeb;
+  --on-soft: #0a4a47;
+  --warn: #ffd75e;
+  --on-warn: #3a2a00;
+  --danger: #a8201a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0c1716;
+    --card: #152321;
+    --ink: #e9f2f0;
+    --muted: #a3b6b2;
+    --line: #2a3c39;
+    --field: #71867f;
+    --brand: #7fd6c6;
+    --on-brand: #06302d;
+    --soft: #1c3a36;
+    --on-soft: #b7ebe1;
+    --warn: #f2c94c;
+    --on-warn: #2e2200;
+    --danger: #ffa59c;
+  }
+}

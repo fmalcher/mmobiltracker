@@ -1,0 +1,35 @@
+<button
+  type="button"
+  class="btn w-full"
+  [class.btn--primary]="highlighted()"
+  [class.btn--soft]="!highlighted()"
+  [attr.aria-busy]="engine.syncing()"
+  [attr.aria-disabled]="engine.syncing()"
+  (click)="engine.syncNow()"
+>
+  <svg
+    aria-hidden="true"
+    class="size-5"
+    [class.spin]="engine.syncing()"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.25"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M20 11a8 8 0 0 0-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14.3 4L21 14m0 6v-6h-6" />
+  </svg>
+  {{ label() }}
+</button>
+<div class="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
+  <p role="status">{{ message() }}</p>
+  <a routerLink="/sync" class="details">
+    @if (engine.lastSuccess(); as time) {
+      Zuletzt {{ time | date: 'dd.MM., HH:mm' }}
+    } @else {
+      Noch nie synchronisiert
+    }
+    <span class="sr-only">, Details zur Synchronisation</span>
+  </a>
+</div>

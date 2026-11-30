@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.angular
+**/.claude
+.git
+data
+e2e
+test-results
+playwright-report

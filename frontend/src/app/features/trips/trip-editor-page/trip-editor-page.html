@@ -1,0 +1,33 @@
+<header
+  class="mx-auto flex max-w-xl items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))]"
+>
+  <a routerLink="/trips" class="btn -ml-3"><span aria-hidden="true">←</span> Fahrten</a>
+</header>
+<main class="mx-auto max-w-xl px-4">
+  @if (!id()) {
+    <h1 tabindex="-1" class="mb-4 text-2xl font-bold">
+      {{ returnOf() ? 'Rückfahrt erfassen' : 'Neue Fahrt' }}
+    </h1>
+    <app-trip-form submitLabel="Fahrt speichern" [initial]="draft()" [save]="create" />
+  } @else if (trip(); as trip) {
+    @if (trip.readOnly || !trip.readable) {
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt ansehen</h1>
+      <p class="card p-4">
+        Diese Fahrt wurde mit einer neueren Version der App gespeichert. Aktualisiere die App, um
+        sie zu bearbeiten.
+      </p>
+    } @else if (trip.conflict) {
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Version auswählen</h1>
+      <app-trip-conflict [versions]="trip.versions" (chosen)="choose($event)" />
+    } @else {
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt bearbeiten</h1>
+      <app-trip-form submitLabel="Änderung speichern" [initial]="trip.current" [save]="edit" />
+      <button type="button" class="btn btn--danger mb-8 w-full" (click)="remove()">
+        Fahrt löschen
+      </button>
+    }
+  } @else {
+    <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt nicht gefunden</h1>
+    <p>Diese Fahrt gibt es auf diesem Gerät nicht.</p>
+  }
+</main>

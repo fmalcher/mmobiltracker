@@ -1,0 +1,35 @@
+.notice {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+  pointer-events: none;
+
+  &__box {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 36rem;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    border-radius: 1rem;
+    background: var(--ink);
+    color: var(--page);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+    pointer-events: auto;
+  }
+
+  &__button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    font-weight: 700;
+
+    &:focus-visible {
+      outline-color: var(--page);
+      outline-offset: -3px;
+    }
+  }
+}

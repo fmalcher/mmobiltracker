@@ -1,0 +1,21 @@
+# Development setup and example. For production, copy this file and adapt it.
+services:
+  app:
+    container_name: mmobiltracker
+    build: .
+    image: mmobiltracker
+    restart: unless-stopped
+    ports:
+      - 8480:3000
+    volumes:
+      - data:/data
+    environment:
+      TZ: Europe/Berlin
+    init: true
+    stop_grace_period: 15s
+
+# External: Compose never creates or deletes it, so not even `down -v` loses data.
+volumes:
+  data:
+    name: mmobiltracker-data
+    external: true

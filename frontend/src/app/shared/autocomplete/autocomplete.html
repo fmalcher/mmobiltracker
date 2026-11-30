@@ -1,0 +1,54 @@
+<label class="label" [for]="inputId()">{{ label() }}</label>
+<input
+  #input
+  ngCombobox
+  #combobox="ngCombobox"
+  type="text"
+  class="input"
+  autocomplete="off"
+  autocapitalize="words"
+  autocorrect="off"
+  spellcheck="false"
+  aria-required="true"
+  [id]="inputId()"
+  [attr.enterkeyhint]="enterKeyHint()"
+  [attr.aria-invalid]="showError()"
+  [attr.aria-describedby]="showError() ? inputId() + '-error' : null"
+  [value]="value()"
+  (valueChange)="onValueChange($event)"
+  [expanded]="open()"
+  (expandedChange)="onExpandedChange($event)"
+  (focus)="input.select()"
+  (blur)="touch.emit()"
+/>
+<ng-template ngComboboxPopup [combobox]="combobox">
+  <ul
+    ngComboboxWidget
+    role="listbox"
+    class="options"
+    [class.options--end]="popupAlign() === 'end'"
+    [id]="inputId() + '-list'"
+    [attr.aria-label]="'Vorschläge für ' + label()"
+    [activeDescendant]="activeId()"
+    (keydown)="onListKey($event)"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (option of options(); track $index) {
+      <li
+        role="option"
+        class="option"
+        [id]="optionId($index)"
+        [attr.aria-selected]="$index === activeIndex()"
+        (click)="pick(option)"
+      >
+        <span>{{ option.label }}</span>
+        @if (option.detail) {
+          <span class="option__detail">{{ option.detail }}</span>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+@if (showError()) {
+  <p class="error" [id]="inputId() + '-error'">{{ errors()[0]?.message }}</p>
+}

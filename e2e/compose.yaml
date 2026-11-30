@@ -1,0 +1,16 @@
+# Only for the end-to-end tests. Separate container, port and volume.
+name: mmobiltracker-e2e
+services:
+  app:
+    container_name: mmobiltracker-e2e
+    image: mmobiltracker
+    ports:
+      - '127.0.0.1:18473:3000'
+    volumes:
+      - data:/data
+    init: true
+
+volumes:
+  data:
+    name: mmobiltracker-e2e-data
+    external: true

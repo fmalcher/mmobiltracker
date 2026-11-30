@@ -1,0 +1,88 @@
+<form novalidate class="grid gap-4" (submit)="onSubmit($event)">
+  <div class="card grid gap-3 p-4">
+    <app-stop-input legend="Start" idPrefix="from" [field]="tripForm.from" />
+    <button type="button" class="btn btn--plain justify-self-center" (click)="swap()">
+      <span aria-hidden="true">⇅</span> Start und Ziel tauschen
+    </button>
+    <app-stop-input legend="Ziel" idPrefix="to" [field]="tripForm.to" />
+  </div>
+
+  <div class="card grid gap-4 p-4">
+    <div>
+      <label class="label" for="date">Datum</label>
+      <input
+        id="date"
+        type="date"
+        class="input date"
+        aria-required="true"
+        [formField]="tripForm.date"
+        [attr.aria-invalid]="tripForm.date().touched() && tripForm.date().invalid()"
+        [attr.aria-describedby]="
+          tripForm.date().touched() && tripForm.date().invalid() ? 'date-error' : null
+        "
+      />
+      @if (tripForm.date().touched() && tripForm.date().invalid()) {
+        <p class="error" id="date-error">{{ tripForm.date().errors()[0]?.message }}</p>
+      }
+    </div>
+
+    <div>
+      <label class="label" for="price">Preis in Euro (optional)</label>
+      <input
+        id="price"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        enterkeyhint="done"
+        class="input"
+        [formField]="tripForm.price"
+        [attr.aria-invalid]="tripForm.price().touched() && tripForm.price().invalid()"
+        [attr.aria-describedby]="
+          tripForm.price().touched() && tripForm.price().invalid() ? 'price-error' : null
+        "
+      />
+      @if (tripForm.price().touched() && tripForm.price().invalid()) {
+        <p class="error" id="price-error">{{ tripForm.price().errors()[0]?.message }}</p>
+      }
+      <div role="group" aria-label="Preis vorausfüllen" class="mt-2 grid grid-cols-2 gap-2">
+        @for (fare of fares; track fare.label) {
+          <button type="button" class="btn btn--soft fare" (click)="setFare(fare)">
+            <span class="text-sm font-normal">{{ fare.label }}</span>
+            <span>{{ fare.priceCents / 100 | currency }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-4">
+    <label class="label" for="comment">Kommentar (optional)</label>
+    <textarea
+      id="comment"
+      rows="2"
+      class="input"
+      autocapitalize="sentences"
+      [formField]="tripForm.comment"
+      [attr.aria-invalid]="tripForm.comment().touched() && tripForm.comment().invalid()"
+      [attr.aria-describedby]="
+        tripForm.comment().touched() && tripForm.comment().invalid() ? 'comment-error' : null
+      "
+    ></textarea>
+    @if (tripForm.comment().touched() && tripForm.comment().invalid()) {
+      <p class="error" id="comment-error">{{ tripForm.comment().errors()[0]?.message }}</p>
+    }
+  </div>
+
+  <div role="alert">
+    @if (saveFailed()) {
+      <p class="error">
+        Die Fahrt konnte nicht auf diesem Gerät gespeichert werden. Deine Eingaben sind noch da,
+        versuch es bitte erneut.
+      </p>
+    }
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn btn--primary w-full text-lg">{{ submitLabel() }}</button>
+  </div>
+</form>

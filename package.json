@@ -1,0 +1,27 @@
+{
+  "name": "mmobiltracker-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@12.0.1",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w backend && npm run build -w frontend",
+    "test": "npm run build -w shared && npm test -w shared && npm test -w backend && npm test -w frontend -- --watch=false",
+    "dev:api": "npm run build -w shared && npm run dev -w backend",
+    "dev:web": "npm run build -w shared && npm start -w frontend",
+    "docker:up": "docker volume create mmobiltracker-data && docker compose up -d --build --wait",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4"
+  }
+}

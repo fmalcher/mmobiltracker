@@ -1,0 +1,40 @@
+@if (store.loadError()) {
+  <div role="alert" class="bg-warn p-4 text-on-warn">
+    <strong>Deine Fahrten konnten nicht geladen werden.</strong>
+    Der Speicher dieses Browsers ist nicht verfügbar. Lade die App neu und trage vorher nichts ein.
+  </div>
+}
+@if (update.available()) {
+  <div
+    role="status"
+    class="flex flex-wrap items-center justify-between gap-2 bg-soft px-4 py-2 text-on-soft"
+  >
+    <span>Neue Version verfügbar</span>
+    <button type="button" class="btn btn--plain" (click)="update.apply()">
+      Jetzt aktualisieren
+    </button>
+  </div>
+}
+
+<router-outlet />
+
+<div role="status" class="notice">
+  @if (notifier.notice(); as notice) {
+    <div class="notice__box">
+      <span class="grow">{{ notice.text }}</span>
+      @if (notice.action; as action) {
+        <button type="button" class="notice__button" (click)="notifier.close(); action.run()">
+          {{ action.label }}
+        </button>
+      }
+      <button
+        type="button"
+        class="notice__button"
+        aria-label="Hinweis schließen"
+        (click)="notifier.close()"
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+  }
+</div>
