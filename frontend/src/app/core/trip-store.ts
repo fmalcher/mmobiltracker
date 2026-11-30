@@ -11,6 +11,7 @@ import {
 } from '@mmobiltracker/shared';
 import { liveQuery } from 'dexie';
 import { Subject } from 'rxjs';
+import { selectNewRevisions, type ImportResult } from './trip-dump';
 import { TRIP_DB, type StoredRevision } from './trip-db';
 import { collectCities, collectStops, sortTrips } from './trip-queries';
 
@@ -80,6 +81,29 @@ export class TripStore {
 
   exportAll(): Promise<StoredRevision[]> {
     return this.#db.revisions.toArray();
+  }
+
+  /** What an import would add, judged by the data loaded now. The import itself checks again. */
+  previewImport(revisions: readonly TripRevision[]): ImportResult & { trips: number } {
+    const fresh = selectNewRevisions(
+      this.#stored().map((item) => item.data),
+      revisions,
+    );
+    return {
+      added: fresh.length,
+      skipped: revisions.length - fresh.length,
+      trips: new Set(fresh.map((revision) => revision.tripId)).size,
+    };
+  }
+
+  async importAll(revisions: readonly TripRevision[]): Promise<ImportResult> {
+    const result = await this.#db.addImported(revisions);
+    if (result.added > 0) {
+      // The data is safe by now. A failing refresh must not look like a failed import.
+      await this.refresh().catch((error: unknown) => console.error(error));
+      this.#savedSubject.next();
+    }
+    return result;
   }
 
   async refresh(): Promise<void> {

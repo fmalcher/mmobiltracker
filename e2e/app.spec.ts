@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, webkit, type BrowserContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, Server } from './server';
 
@@ -320,9 +321,154 @@ test('Speichern schlägt lokal fehl: Formular bleibt ausgefüllt', async ({ page
 test('JSON-Export enthält alle Revisionen', async ({ page }) => {
   await add(page, 'A', 'B');
   await page.goto('/sync');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /JSON/ }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /exportieren/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/^mmobiltracker-.*\.json$/);
 });
+
+const importButton = (page: Page) => page.getByRole('button', { name: 'JSON-Datei importieren' });
+const confirmImport = (page: Page) => page.getByRole('button', { name: 'Importieren', exact: true });
+const chooseFile = (page: Page, name: string, content: string) =>
+  page.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(content) });
+const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+/** `count` revisions of one trip each, as they would come from a conversion. */
+const dumpOf = (count: number, tripsOf = 1) => JSON.stringify({
+  revisions: Array.from({ length: count }, (_, i) => {
+    const data = {
+      id: uuid(i + 1), tripId: uuid(1000 + (i % tripsOf)), parents: i < tripsOf ? [] : [uuid(i + 1 - tripsOf)],
+      createdAt: '2026-11-30T10:00:00.000Z', schemaVersion: 1, deleted: false,
+      from: { name: 'Import', city: 'Leipzig' }, to: { name: 'Ziel', city: 'Leipzig' },
+      date: '2026-11-30', priceCents: 100 + i, comment: null,
+    };
+    return { id: data.id, tripId: data.tripId, synced: 1, rejected: 'ignored', data };
+  }),
+});
+
+test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem leeren Server', async ({ page, browser }) => {
+  await add(page, 'A', 'B');
+  await page.getByRole('link', { name: /Bearbeiten/ }).click();
+  await page.getByLabel(/Preis in Euro/).fill('2,00');
+  await page.getByRole('button', { name: 'Änderung speichern' }).click();
+  await add(page, 'C', 'D');
+  await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
+  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
+  await synced(page);
+  await page.goto('/sync');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /exportieren/ }).click()]);
+  const file = join(server.dir, 'export.json');
+  await download.saveAs(file);
+  const exported = (JSON.parse(readFileSync(file, 'utf8')) as { revisions: { id: string }[] }).revisions.map((r) => r.id).sort();
+  expect(exported).toHaveLength(4);
+
+  await server.reset();
+  const b = await browser.newContext({ ...devices['iPhone 15'], baseURL: BASE, locale: 'de-DE', serviceWorkers: 'block' });
+  const pb = await b.newPage();
+  await pb.goto('/sync');
+  await pb.locator('input[type=file]').setInputFiles(file);
+  await expect(pb.getByText('export.json: 4 neue Revisionen zu 2 Fahrten.')).toBeVisible();
+  await expect(pb.getByText(/schon vorhanden/)).toHaveCount(0);
+  await confirmImport(pb).click();
+  await expect(pb.getByText('4 Revisionen importiert')).toBeVisible();
+  await expect(importButton(pb)).toBeFocused();
+  await expect.poll(async () => (await server.revisions()).map((r) => r.id).sort()).toEqual(exported);
+  await synced(pb);
+  await pb.goto('/trips');
+  await expect(pb.getByRole('article')).toHaveCount(1);
+  await expect(pb.getByText('2,00')).toBeVisible();
+
+  // The same file again changes nothing.
+  await pb.goto('/sync');
+  await pb.locator('input[type=file]').setInputFiles(file);
+  await expect(pb.getByText('Diese Daten sind schon alle vorhanden.')).toBeVisible();
+  await expect(confirmImport(pb)).toHaveCount(0);
+  expect(await server.revisions()).toHaveLength(4);
+  await b.close();
+});
+
+test('Import: kaputte Datei importiert nichts, Abbrechen auch nicht', async ({ page }) => {
+  await page.goto('/sync');
+  await chooseFile(page, 'kaputt.json', 'das ist kein JSON');
+  await expect(page.getByRole('alert').filter({ hasText: 'kein gültiges JSON' })).toContainText('Es wurde nichts importiert.');
+  await expect(confirmImport(page)).toHaveCount(0);
+  const broken = JSON.parse(dumpOf(3)) as { revisions: { data: { priceCents: number } }[] };
+  broken.revisions[2]!.data.priceCents = -5;
+  await chooseFile(page, 'kaputt.json', JSON.stringify(broken));
+  await expect(page.getByRole('alert').filter({ hasText: 'Eintrag 3 ist ungültig (Inhalt)' })).toBeVisible();
+
+  await chooseFile(page, 'fahrten.json', dumpOf(3));
+  await expect(page.getByRole('alert').filter({ hasText: 'Eintrag' })).toHaveCount(0);
+  await expect(page.getByText('fahrten.json: 3 neue Revisionen zu 1 Fahrt.')).toBeVisible();
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(importButton(page)).toBeFocused();
+  await expect(page.getByText('fahrten.json')).toHaveCount(0);
+  await page.goto('/trips');
+  await expect(page.getByRole('article')).toHaveCount(0);
+  expect(await server.revisions()).toHaveLength(0);
+});
+
+test('Import: Schreiben schlägt fehl, Vorschau bleibt, zweiter Versuch klappt', async ({ page }) => {
+  const stored = () => page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const open = indexedDB.open('mmobiltracker');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const count = open.result.transaction('revisions').objectStore('revisions').count();
+      count.onsuccess = () => { open.result.close(); resolve(count.result); };
+    };
+  }));
+  const preview = page.getByText('fahrten.json: 3 neue Revisionen zu 1 Fahrt.');
+  await page.goto('/sync');
+  await chooseFile(page, 'fahrten.json', dumpOf(3));
+  await expect(preview).toBeVisible();
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.add;
+    Object.assign(window, { restoreAdd: () => { IDBObjectStore.prototype.add = original; } });
+    IDBObjectStore.prototype.add = () => { throw new DOMException('full', 'QuotaExceededError'); };
+  });
+  await confirmImport(page).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'konnte nicht' })).toContainText('Es wurde nichts importiert.');
+  await expect(preview).toBeVisible();
+  await expect(confirmImport(page)).toBeVisible();
+  expect(await stored()).toBe(0);
+  await page.evaluate(() => (window as unknown as { restoreAdd: () => void }).restoreAdd());
+  await confirmImport(page).click();
+  await expect(page.getByText('3 Revisionen importiert')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'konnte nicht' })).toHaveCount(0);
+  expect(await stored()).toBe(3);
+  await expect.poll(async () => (await server.revisions()).length).toBe(3);
+});
+
+test('Import: offline, Revisionen gehen später über den Sync raus', async ({ page }) => {
+  await page.goto('/sync');
+  server.stop();
+  await chooseFile(page, 'fahrten.json', dumpOf(5, 5));
+  await confirmImport(page).click();
+  await expect(page.getByText('5 Revisionen importiert')).toBeVisible();
+  await expect(syncButton(page)).toHaveText(/5 offen/);
+  await server.start();
+  await syncButton(page).click();
+  await synced(page);
+  expect(await server.revisions()).toHaveLength(5);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Import: Vorschau und Fehler sind barrierefrei bei 360 px, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/sync');
+    const check = async (name: string) => {
+      expect((await new AxeBuilder({ page }).analyze()).violations, name).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
+      const small = await page.evaluate(() => [...document.querySelectorAll('a,button')]
+        .filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)));
+      expect(small, name).toEqual([]);
+    };
+    await chooseFile(page, 'ein-sehr-langer-dateiname-fuer-eine-sammlung-von-fahrten.json', dumpOf(3));
+    await expect(confirmImport(page)).toBeVisible();
+    await check('preview');
+    await chooseFile(page, 'kaputt.json', 'kein JSON');
+    await expect(page.getByRole('alert').filter({ hasText: 'JSON' })).toBeVisible();
+    await check('error');
+  });
+}
 
 test('Verlassen während des Syncs löst keine Pause aus', async ({ page }) => {
   await page.route('**/api/push', () => undefined, { times: 1 }); // never answers

@@ -35,6 +35,15 @@ Fehlen dem Server Daten, ergänzt das Handy sie beim nächsten Sync. Ein geleert
 
 Jede Änderung wird zuerst auf dem Gerät gespeichert. **Fahrten, die noch nie synchronisiert wurden, gibt es nur dort.** Öffne die App also gelegentlich im internen Netz.
 
+## Import
+
+Unter „Synchronisation“ lässt sich eine JSON-Datei im Format des Exports importieren (`{ "revisions": [ { "id", "tripId", "data": { … } } ] }`, UTF-8). Das geht auch offline, die Revisionen gehen danach über den normalen Sync an den Server.
+
+- Der Import ergänzt nur. Vorhandenes wird nie geändert oder gelöscht, bekannte identische Revisionen werden übersprungen. Dieselbe Datei kann also beliebig oft importiert werden.
+- Alles oder nichts: Ein Fehler in der Datei lehnt sie komplett ab.
+- `synced` und `rejected` aus der Datei werden ignoriert, neue Revisionen gelten immer als noch nicht synchronisiert.
+- Fahrten sind 30 Tage nach `createdAt` schreibgeschützt. Alt datierte Importe lassen sich also sofort nicht mehr bearbeiten.
+
 ## Entwicklung
 
 ```sh

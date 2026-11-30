@@ -1,0 +1,10 @@
+:host {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.preview {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+}

@@ -1,6 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import type { TripRevision } from '@mmobiltracker/shared';
 import { Dexie, type Table } from 'dexie';
+import { selectNewRevisions, type ImportResult } from './trip-dump';
 
 export interface StoredRevision {
   id: string;
@@ -43,6 +44,24 @@ export class TripDb extends Dexie {
       await this.revisions.bulkAdd(
         fresh.map((data) => ({ id: data.id, tripId: data.tripId, synced: 1 as const, data })),
       );
+    });
+  }
+
+  /**
+   * Adds imported revisions as unsynced, whatever the file says. One transaction: any error
+   * writes nothing. Only Dexie calls may be awaited in here, or IndexedDB commits early.
+   */
+  addImported(revisions: readonly TripRevision[]): Promise<ImportResult> {
+    return this.transaction('rw', this.revisions, async () => {
+      const existing = await this.revisions.toArray();
+      const fresh = selectNewRevisions(
+        existing.map((item) => item.data),
+        revisions,
+      );
+      await this.revisions.bulkAdd(
+        fresh.map((data) => ({ id: data.id, tripId: data.tripId, synced: 0 as const, data })),
+      );
+      return { added: fresh.length, skipped: revisions.length - fresh.length };
     });
   }
 

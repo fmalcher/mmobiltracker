@@ -1,0 +1,50 @@
+<input
+  #file
+  type="file"
+  class="hidden"
+  accept=".json,application/json"
+  aria-label="JSON-Datei auswählen"
+  tabindex="-1"
+  (change)="choose(file)"
+/>
+<button
+  #picker
+  type="button"
+  class="btn btn--plain w-full"
+  [attr.aria-disabled]="busy()"
+  (click)="busy() || file.click()"
+>
+  JSON-Datei importieren
+</button>
+<div role="alert">
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+</div>
+@if (selection(); as current) {
+  <div #preview tabindex="-1" class="preview grid gap-3">
+    <p>
+      @if (current.added > 0) {
+        {{ summary(current) }}
+      } @else {
+        Diese Daten sind schon alle vorhanden.
+      }
+    </p>
+    <div class="flex flex-wrap gap-2">
+      @if (current.added > 0) {
+        <button
+          type="button"
+          class="btn btn--primary"
+          [attr.aria-busy]="busy()"
+          [attr.aria-disabled]="busy()"
+          (click)="confirm(current)"
+        >
+          Importieren
+        </button>
+      }
+      <button type="button" class="btn btn--plain" [attr.aria-disabled]="busy()" (click)="cancel()">
+        {{ current.added > 0 ? 'Abbrechen' : 'Schließen' }}
+      </button>
+    </div>
+  </div>
+}

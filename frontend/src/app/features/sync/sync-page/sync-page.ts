@@ -3,11 +3,13 @@ import { Component, DOCUMENT, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toLocalIsoDate, type TripState } from '@mmobiltracker/shared';
 import { Notifier } from '../../../core/notifier';
+import { serializeDump } from '../../../core/trip-dump';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../sync-button/sync-button';
+import { TripImport } from '../trip-import/trip-import';
 
 @Component({
-  imports: [DatePipe, RouterLink, SyncButton],
+  imports: [DatePipe, RouterLink, SyncButton, TripImport],
   selector: 'app-sync-page',
   styleUrl: './sync-page.scss',
   templateUrl: './sync-page.html',
@@ -46,7 +48,7 @@ export class SyncPage {
 
   protected async exportJson(): Promise<void> {
     const name = `mmobiltracker-${toLocalIsoDate(new Date())}.json`;
-    const json = JSON.stringify({ revisions: await this.store.exportAll() }, null, 2);
+    const json = serializeDump(await this.store.exportAll());
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const link = this.#document.createElement('a');
     link.href = url;

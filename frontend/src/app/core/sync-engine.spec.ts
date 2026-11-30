@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  LIMITS,
   digestIds,
   sameRevision,
   type TripContent,
@@ -186,6 +187,23 @@ describe('SyncEngine', () => {
     await db.addFromServer([{ ...own, priceCents: 1 }]);
     await store.refresh();
     expect(store.trips()[0]?.current.priceCents).toBe(380);
+  });
+
+  it('sends an import larger than one batch completely', async () => {
+    const revisions = Array.from({ length: LIMITS.pushBatch * 2 + 1 }, (_, i) => ({
+      ...(content as TripContent),
+      id: `00000000-0000-4000-8000-${i.toString(16).padStart(12, '0')}`,
+      tripId: `00000000-0000-4000-9000-${i.toString(16).padStart(12, '0')}`,
+      parents: [],
+      createdAt: '2026-11-30T10:00:00.000Z',
+      schemaVersion: 1,
+      deleted: false,
+    }));
+    await store.importAll(revisions);
+    expect(store.pendingCount()).toBe(revisions.length);
+    await engine.syncNow();
+    expect(server.data.size).toBe(revisions.length);
+    expect(store.pendingCount()).toBe(0);
   });
 
   it('does not emit "saved" if storing fails', async () => {
