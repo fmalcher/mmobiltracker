@@ -83,6 +83,34 @@ test('Löschen, Rückgängig, Wiederherstellen', async ({ page }) => {
   await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
 });
 
+test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rückfahrt bleiben', async ({ page }) => {
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  await page.clock.setFixedTime(now - 31 * day);
+  await add(page, 'A', 'B');
+  await add(page, 'C', 'D');
+  await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
+  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+
+  await page.clock.setFixedTime(now);
+  await page.goto('/trips');
+  await expect(page.getByRole('link', { name: /Rückfahrt erfassen/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bearbeiten/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeFocused();
+  await expect(page.getByText('A, Leipzig')).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fahrt löschen' })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goto('/sync');
+  await page.getByRole('button', { name: /Wiederherstellen/ }).click();
+  await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
+  await page.goto('/trips');
+  await expect(page.getByRole('article')).toHaveCount(2);
+});
+
 test('Validierung fokussiert das erste ungültige Feld und warnt vor dem Verwerfen', async ({ page }) => {
   await page.goto('/trips');
   await page.getByRole('link', { name: 'Neue Fahrt' }).click();
@@ -142,9 +170,14 @@ test('Offline: Kaltstart, Anlegen, Browser beenden, später synchronisieren', as
   let page = await context.newPage();
   await page.goto('/trips');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  // Closing the browser during the installation would leave an incomplete cache.
   await expect.poll(() => page.evaluate(async () => {
-    for (const key of await caches.keys()) if (key.includes('assets:app:cache') && (await (await caches.open(key)).keys()).length > 5) return true;
-    return false;
+    const { hashTable } = await (await fetch('/ngsw.json?ngsw-bypass')).json() as { hashTable: Record<string, string> };
+    const cached = new Set<string>();
+    for (const key of await caches.keys()) {
+      for (const request of await (await caches.open(key)).keys()) cached.add(new URL(request.url).pathname);
+    }
+    return Object.keys(hashTable).every((url) => cached.has(url));
   })).toBe(true);
   await context.close();
 

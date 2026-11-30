@@ -29,7 +29,7 @@ export const routes: Routes = [
       },
       {
         path: 'trips/:id',
-        title: 'Fahrt bearbeiten',
+        title: 'Fahrt',
         loadComponent: () =>
           import('./features/trips/trip-editor-page/trip-editor-page').then(
             (m) => m.TripEditorPage,

@@ -1,0 +1,17 @@
+@let trip = revision();
+<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+  <dt class="text-muted">Start</dt>
+  <dd>{{ trip.from.name }}, {{ trip.from.city }}</dd>
+  <dt class="text-muted">Ziel</dt>
+  <dd>{{ trip.to.name }}, {{ trip.to.city }}</dd>
+  <dt class="text-muted">Datum</dt>
+  <dd>{{ trip.date | date: 'dd.MM.yyyy' }}</dd>
+  <dt class="text-muted">Preis</dt>
+  <dd>
+    {{ trip.priceCents === null ? 'kein Preis' : (trip.priceCents / 100 | currency) }}
+  </dd>
+  <dt class="text-muted">Kommentar</dt>
+  <dd class="whitespace-pre-line">{{ trip.comment ?? 'kein Kommentar' }}</dd>
+  <dt class="text-muted">Geändert</dt>
+  <dd>{{ trip.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</dd>
+</dl>

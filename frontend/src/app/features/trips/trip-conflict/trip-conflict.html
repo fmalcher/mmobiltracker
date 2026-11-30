@@ -6,22 +6,7 @@
   @for (version of versions(); track version.id) {
     <li class="card grid gap-3 p-4">
       <h2 class="font-bold">Version {{ $index + 1 }}{{ version.deleted ? ': gelöscht' : '' }}</h2>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt class="text-muted">Start</dt>
-        <dd>{{ version.from.name }}, {{ version.from.city }}</dd>
-        <dt class="text-muted">Ziel</dt>
-        <dd>{{ version.to.name }}, {{ version.to.city }}</dd>
-        <dt class="text-muted">Datum</dt>
-        <dd>{{ version.date | date: 'dd.MM.yyyy' }}</dd>
-        <dt class="text-muted">Preis</dt>
-        <dd>
-          {{ version.priceCents === null ? 'kein Preis' : (version.priceCents / 100 | currency) }}
-        </dd>
-        <dt class="text-muted">Kommentar</dt>
-        <dd class="whitespace-pre-line">{{ version.comment ?? 'kein Kommentar' }}</dd>
-        <dt class="text-muted">Geändert</dt>
-        <dd>{{ version.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</dd>
-      </dl>
+      <app-trip-details [revision]="version" />
       <button type="button" class="btn btn--primary" (click)="chosen.emit(version)">
         Version {{ $index + 1 }} übernehmen
       </button>

@@ -19,6 +19,13 @@
     } @else if (trip.conflict) {
       <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Version auswählen</h1>
       <app-trip-conflict [versions]="trip.versions" (chosen)="choose($event)" />
+    } @else if (locked()) {
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt ansehen</h1>
+      <p class="mb-4">
+        Du hast diese Fahrt vor mehr als {{ editDays }} Tagen erfasst. Du kannst sie nicht mehr
+        bearbeiten oder löschen.
+      </p>
+      <app-trip-details class="card block p-4" [revision]="trip.current" />
     } @else {
       <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt bearbeiten</h1>
       <app-trip-form submitLabel="Änderung speichern" [initial]="trip.current" [save]="edit" />

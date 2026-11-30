@@ -1,4 +1,12 @@
-import { Component, inject, input, linkedSignal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   canonicalJson,
@@ -8,12 +16,14 @@ import {
 } from '@mmobiltracker/shared';
 import { Notifier } from '../../../core/notifier';
 import { DEFAULT_CITY } from '../../../core/trip-queries';
+import { EDIT_DAYS, isLocked } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { TripConflict } from '../trip-conflict/trip-conflict';
+import { TripDetails } from '../trip-details/trip-details';
 import { TripForm } from '../trip-form/trip-form';
 
 @Component({
-  imports: [RouterLink, TripConflict, TripForm],
+  imports: [RouterLink, TripConflict, TripDetails, TripForm],
   selector: 'app-trip-editor-page',
   styleUrl: './trip-editor-page.scss',
   templateUrl: './trip-editor-page.html',
@@ -36,6 +46,13 @@ export class TripEditorPage {
     const id = this.id();
     return id ? untracked(() => this.#store.trip(id)) : undefined;
   });
+
+  /** Decided when the page is opened, so that input is never lost while the form is open. */
+  protected readonly locked = computed(() => {
+    const trip = this.trip();
+    return trip !== undefined && isLocked(trip);
+  });
+  protected readonly editDays = EDIT_DAYS;
 
   protected readonly draft = linkedSignal<TripContent>(() => {
     const returnOf = this.returnOf();

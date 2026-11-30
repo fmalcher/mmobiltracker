@@ -62,13 +62,13 @@
                   class="btn px-2! text-brand"
                   [routerLink]="['/trips', trip.tripId]"
                   [attr.aria-label]="
-                    (trip.conflict ? 'Version auswählen' : 'Bearbeiten') +
+                    openLabel(trip) +
                     ': ' +
                     trip.current.from.name +
                     ' nach ' +
                     trip.current.to.name
                   "
-                  >{{ trip.conflict ? 'Version auswählen' : 'Bearbeiten' }}</a
+                  >{{ openLabel(trip) }}</a
                 >
                 <a
                   class="btn px-2! text-brand"
