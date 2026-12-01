@@ -1,7 +1,16 @@
 // Shared building blocks. Colors come from the tokens in tailwind.css.
+:root {
+  // Space taken by the navigation bar, without the safe area below it.
+  --nav-height: 0rem;
+
+  &:has(app-main-nav) {
+    --nav-height: 4rem;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-block: 5rem 7rem;
+  scroll-padding-block: 5rem calc(7rem + var(--nav-height));
 }
 
 body {

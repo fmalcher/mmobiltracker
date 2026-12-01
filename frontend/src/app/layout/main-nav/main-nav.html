@@ -1,0 +1,36 @@
+<nav aria-label="Hauptmenü">
+  <ul class="tabs">
+    @for (item of items; track item.path) {
+      <li>
+        <a
+          class="tab"
+          routerLinkActive="tab--active"
+          ariaCurrentWhenActive="page"
+          [routerLink]="item.path"
+        >
+          <span class="tab__icon">
+            <svg
+              aria-hidden="true"
+              class="size-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path [attr.d]="item.icon" />
+            </svg>
+            @if (item.path === '/settings' && open() > 0) {
+              <span aria-hidden="true" class="tab__badge">{{ open() > 99 ? '99+' : open() }}</span>
+            }
+          </span>
+          <span>{{ item.label }}</span>
+          @if (item.path === '/settings' && open() > 0) {
+            <span class="sr-only">, {{ open() }} nicht synchronisiert</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+</nav>

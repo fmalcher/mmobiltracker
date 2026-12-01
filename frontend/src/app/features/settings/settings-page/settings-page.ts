@@ -1,20 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, DOCUMENT, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { toLocalIsoDate, type TripState } from '@mmobiltracker/shared';
 import { Notifier } from '../../../core/notifier';
 import { serializeDump } from '../../../core/trip-dump';
 import { TripStore } from '../../../core/trip-store';
-import { SyncButton } from '../sync-button/sync-button';
+import { SyncButton } from '../../sync/sync-button/sync-button';
 import { TripImport } from '../trip-import/trip-import';
 
 @Component({
-  imports: [DatePipe, RouterLink, SyncButton, TripImport],
-  selector: 'app-sync-page',
-  styleUrl: './sync-page.scss',
-  templateUrl: './sync-page.html',
+  imports: [DatePipe, SyncButton, TripImport],
+  selector: 'app-settings-page',
+  styleUrl: './settings-page.scss',
+  templateUrl: './settings-page.html',
 })
-export class SyncPage {
+export class SettingsPage {
   protected readonly store = inject(TripStore);
   readonly #notifier = inject(Notifier);
   readonly #document = inject(DOCUMENT);

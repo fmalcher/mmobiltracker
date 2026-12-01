@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { devices, expect, test, webkit, type BrowserContext, type Page } from '@playwright/test';
+import { devices, expect, test, webkit, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, Server } from './server';
@@ -11,6 +11,8 @@ test.beforeEach(async () => server.reset());
 test.afterAll(() => server.dispose());
 
 const syncButton = (page: Page) => page.getByRole('button', { name: /Synchronis/ });
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Hauptmenü' });
+const navLink = (page: Page, name: string | RegExp) => nav(page).getByRole('link', { name });
 const stop = (page: Page, legend: string, label = 'Haltestelle') =>
   page.getByRole('group', { name: legend, exact: true }).getByRole('combobox', { name: label });
 
@@ -79,7 +81,7 @@ test('Löschen, Rückgängig, Wiederherstellen', async ({ page }) => {
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByRole('article')).toHaveCount(1);
   await remove();
-  await page.getByRole('link', { name: /Details zur Synchronisation/ }).click();
+  await navLink(page, /^Einstellungen/).click();
   await page.getByRole('button', { name: /Wiederherstellen/ }).click();
   await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
 });
@@ -105,7 +107,7 @@ test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rück
   await expect(page.getByRole('button', { name: 'Fahrt löschen' })).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.goto('/sync');
+  await page.goto('/settings');
   await page.getByRole('button', { name: /Wiederherstellen/ }).click();
   await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
   await page.goto('/trips');
@@ -320,7 +322,7 @@ test('Speichern schlägt lokal fehl: Formular bleibt ausgefüllt', async ({ page
 
 test('JSON-Export enthält alle Revisionen', async ({ page }) => {
   await add(page, 'A', 'B');
-  await page.goto('/sync');
+  await page.goto('/settings');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /exportieren/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/^mmobiltracker-.*\.json$/);
 });
@@ -352,7 +354,7 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
   await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
   await page.getByRole('button', { name: 'Fahrt löschen' }).click();
   await synced(page);
-  await page.goto('/sync');
+  await page.goto('/settings');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /exportieren/ }).click()]);
   const file = join(server.dir, 'export.json');
   await download.saveAs(file);
@@ -362,7 +364,7 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
   await server.reset();
   const b = await browser.newContext({ ...devices['iPhone 15'], baseURL: BASE, locale: 'de-DE', serviceWorkers: 'block' });
   const pb = await b.newPage();
-  await pb.goto('/sync');
+  await pb.goto('/settings');
   await pb.locator('input[type=file]').setInputFiles(file);
   await expect(pb.getByText('export.json: 4 neue Revisionen zu 2 Fahrten.')).toBeVisible();
   await expect(pb.getByText(/schon vorhanden/)).toHaveCount(0);
@@ -376,7 +378,7 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
   await expect(pb.getByText('2,00')).toBeVisible();
 
   // The same file again changes nothing.
-  await pb.goto('/sync');
+  await pb.goto('/settings');
   await pb.locator('input[type=file]').setInputFiles(file);
   await expect(pb.getByText('Diese Daten sind schon alle vorhanden.')).toBeVisible();
   await expect(confirmImport(pb)).toHaveCount(0);
@@ -385,7 +387,7 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
 });
 
 test('Import: kaputte Datei importiert nichts, Abbrechen auch nicht', async ({ page }) => {
-  await page.goto('/sync');
+  await page.goto('/settings');
   await chooseFile(page, 'kaputt.json', 'das ist kein JSON');
   await expect(page.getByRole('alert').filter({ hasText: 'kein gültiges JSON' })).toContainText('Es wurde nichts importiert.');
   await expect(confirmImport(page)).toHaveCount(0);
@@ -415,7 +417,7 @@ test('Import: Schreiben schlägt fehl, Vorschau bleibt, zweiter Versuch klappt',
     };
   }));
   const preview = page.getByText('fahrten.json: 3 neue Revisionen zu 1 Fahrt.');
-  await page.goto('/sync');
+  await page.goto('/settings');
   await chooseFile(page, 'fahrten.json', dumpOf(3));
   await expect(preview).toBeVisible();
   await page.evaluate(() => {
@@ -437,7 +439,7 @@ test('Import: Schreiben schlägt fehl, Vorschau bleibt, zweiter Versuch klappt',
 });
 
 test('Import: offline, Revisionen gehen später über den Sync raus', async ({ page }) => {
-  await page.goto('/sync');
+  await page.goto('/settings');
   server.stop();
   await chooseFile(page, 'fahrten.json', dumpOf(5, 5));
   await confirmImport(page).click();
@@ -453,7 +455,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`Import: Vorschau und Fehler sind barrierefrei bei 360 px, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto('/sync');
+    await page.goto('/settings');
     const check = async (name: string) => {
       expect((await new AxeBuilder({ page }).analyze()).violations, name).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
@@ -505,15 +507,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByText(/Server nicht erreichbar/)).toBeVisible();
       await check('offline');
       await page.goto('/trips/new');
+      await expect(page.getByRole('heading', { name: 'Neue Fahrt', level: 1 })).toBeVisible();
       await check('form');
       await page.getByRole('button', { name: 'Fahrt speichern' }).click();
       await check('errors');
       await stop(page, 'Start').fill('h');
       await expect(page.getByRole('listbox')).toBeVisible();
       await check('autocomplete');
-      await page.goto('/sync');
-      await check('sync');
-      await page.getByRole('link', { name: 'Alle Haltestellen anzeigen' }).click();
+      await page.goto('/settings');
+      await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+      await check('settings');
+      await navLink(page, 'Haltestellen').click();
       await expect(page.getByRole('heading', { name: 'Haltestellen', level: 1 })).toBeFocused();
       await expect(page.getByRole('heading', { name: 'Leipzig (5 Haltestellen)' })).toBeVisible();
       await expect(page.getByRole('listitem').filter({ hasText: 'HTWK' })).toContainText('2 Mal');
@@ -540,4 +544,59 @@ test('Komplett per Tastatur bedienbar', async ({ page, browserName }) => {
   await page.keyboard.type('B');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+});
+
+test('Navigation: Seiten wechseln, aktive Seite ist markiert, im Formular ausgeblendet', async ({ page }) => {
+  await page.goto('/trips');
+  await expect(nav(page).getByRole('link')).toHaveText(['Fahrten', 'Haltestellen', 'Einstellungen']);
+  for (const [name, path] of [['Haltestellen', 'stops'], ['Einstellungen', 'settings'], ['Fahrten', 'trips']] as const) {
+    await navLink(page, name).click();
+    await expect(page).toHaveURL(new RegExp(`/${path}$`));
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused();
+    await expect(nav(page).locator('[aria-current=page]')).toHaveText(name);
+  }
+  await page.getByRole('link', { name: 'Neue Fahrt' }).click();
+  await expect(page.getByRole('heading', { name: 'Neue Fahrt' })).toBeFocused();
+  await expect(nav(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Fahrten' }).click();
+  await expect(nav(page)).toBeVisible();
+});
+
+test('Navigation: Zähler für offene Änderungen verschwindet nach dem Sync', async ({ page }) => {
+  await page.route('**/api/**', (route) => route.abort());
+  await add(page, 'A', 'B');
+  await expect(navLink(page, /^Einstellungen\s*, 1 nicht synchronisiert$/)).toBeVisible();
+  await expect(nav(page).getByText('1', { exact: true })).toBeVisible();
+  await navLink(page, /^Einstellungen/).click();
+  const count = page.getByRole('region', { name: 'Synchronisation' }).getByRole('definition').first();
+  await expect(count).toHaveText('1');
+  await page.unroute('**/api/**');
+  await syncButton(page).click();
+  await synced(page);
+  await expect(count).toHaveText('0');
+  await expect(navLink(page, /^Einstellungen$/)).toBeVisible();
+});
+
+test('Navigation: verdeckt bei 360 px weder Inhalt noch „Neue Fahrt“ oder Hinweise', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  for (let i = 0; i < 6; i++) await add(page, `Start ${i}`, `Ziel ${i}`);
+  const bar = await box(page.locator('app-main-nav'));
+  expect(bar.y + bar.height).toBeCloseTo(740, 0);
+  const create = await box(page.getByRole('link', { name: 'Neue Fahrt' }));
+  expect(create.y + create.height).toBeLessThanOrEqual(bar.y);
+  const notice = await box(page.locator('.notice__box'));
+  expect(notice.y + notice.height).toBeLessThanOrEqual(create.y);
+  // The labels must fit next to each other.
+  expect(await nav(page).getByRole('link').evaluateAll((links) => links.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
+
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const article = await box(page.getByRole('article').last());
+  expect(article.y + article.height).toBeLessThanOrEqual(create.y);
+
+  await navLink(page, /^Einstellungen/).click();
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeFocused();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const last = await box(page.getByText('Es gibt keine gelöschten Fahrten.'));
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
 });

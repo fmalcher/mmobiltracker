@@ -1,11 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { SyncEngine } from '../../../core/sync-engine';
 import { TripStore } from '../../../core/trip-store';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe],
   selector: 'app-sync-button',
   styleUrl: './sync-button.scss',
   templateUrl: './sync-button.html',

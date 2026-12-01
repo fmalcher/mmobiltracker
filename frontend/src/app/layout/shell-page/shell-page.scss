@@ -1,0 +1,4 @@
+:host {
+  display: block;
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+}

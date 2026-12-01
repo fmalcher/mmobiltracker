@@ -11,8 +11,8 @@
   position: fixed;
   z-index: 10;
   inset-inline: 0;
-  bottom: 0;
-  padding: 1.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding: 1.5rem 1rem 0.75rem;
   background: linear-gradient(transparent, var(--page) 40%);
 
   &__new {

@@ -24,12 +24,11 @@
 </button>
 <div class="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
   <p role="status">{{ message() }}</p>
-  <a routerLink="/sync" class="details">
+  <p class="details">
     @if (engine.lastSuccess(); as time) {
       Zuletzt {{ time | date: 'dd.MM., HH:mm' }}
     } @else {
       Noch nie synchronisiert
     }
-    <span class="sr-only">, Details zur Synchronisation</span>
-  </a>
+  </p>
 </div>

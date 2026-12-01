@@ -13,10 +13,28 @@ export const routes: Routes = [
     canActivate: [localData],
     children: [
       {
-        path: 'trips',
-        title: 'Fahrten',
-        loadComponent: () =>
-          import('./features/trips/trip-list-page/trip-list-page').then((m) => m.TripListPage),
+        path: '',
+        loadComponent: () => import('./layout/shell-page/shell-page').then((m) => m.ShellPage),
+        children: [
+          {
+            path: 'trips',
+            title: 'Fahrten',
+            loadComponent: () =>
+              import('./features/trips/trip-list-page/trip-list-page').then((m) => m.TripListPage),
+          },
+          {
+            path: 'stops',
+            title: 'Haltestellen',
+            loadComponent: () =>
+              import('./features/stops/stop-list-page/stop-list-page').then((m) => m.StopListPage),
+          },
+          {
+            path: 'settings',
+            title: 'Einstellungen',
+            loadComponent: () =>
+              import('./features/settings/settings-page/settings-page').then((m) => m.SettingsPage),
+          },
+        ],
       },
       {
         path: 'trips/new',
@@ -35,17 +53,6 @@ export const routes: Routes = [
             (m) => m.TripEditorPage,
           ),
         canDeactivate: [confirmDiscard],
-      },
-      {
-        path: 'sync',
-        title: 'Synchronisation',
-        loadComponent: () => import('./features/sync/sync-page/sync-page').then((m) => m.SyncPage),
-      },
-      {
-        path: 'stops',
-        title: 'Haltestellen',
-        loadComponent: () =>
-          import('./features/stops/stop-list-page/stop-list-page').then((m) => m.StopListPage),
       },
     ],
   },

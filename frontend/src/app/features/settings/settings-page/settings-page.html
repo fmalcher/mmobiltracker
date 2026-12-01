@@ -1,13 +1,18 @@
-<header class="mx-auto flex max-w-xl items-center px-4 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-  <a routerLink="/trips" class="btn -ml-3"><span aria-hidden="true">←</span> Fahrten</a>
-</header>
-<main class="mx-auto grid max-w-xl gap-6 px-4 pb-32">
-  <div>
-    <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Synchronisation</h1>
-    <app-sync-button />
-  </div>
+<main class="mx-auto grid max-w-xl gap-8 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32">
+  <h1 tabindex="-1" class="text-2xl font-bold">Einstellungen</h1>
 
-  <section aria-labelledby="storage" class="card grid gap-3 p-4">
+  <section aria-labelledby="sync" class="grid gap-3">
+    <h2 id="sync" class="text-lg font-bold">Synchronisation</h2>
+    <app-sync-button />
+    <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+      <dt>Noch nicht synchronisiert</dt>
+      <dd class="font-bold">{{ store.pendingCount() }}</dd>
+      <dt>Vom Server abgelehnt</dt>
+      <dd class="font-bold">{{ store.rejectedCount() }}</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="storage" class="grid gap-3">
     <h2 id="storage" class="text-lg font-bold">Daten auf diesem Gerät</h2>
     <p>
       @if (persisted()) {
@@ -26,14 +31,13 @@
       Alle Daten als JSON exportieren
     </button>
     <app-trip-import />
-    <a routerLink="/stops" class="btn btn--plain">Alle Haltestellen anzeigen</a>
   </section>
 
-  <section aria-labelledby="deleted">
-    <h2 id="deleted" class="mb-2 text-lg font-bold">Gelöschte Fahrten</h2>
-    <ul class="grid gap-3">
+  <section aria-labelledby="deleted" class="grid gap-3">
+    <h2 id="deleted" class="text-lg font-bold">Gelöschte Fahrten</h2>
+    <ul class="grid gap-2">
       @for (trip of store.deletedTrips(); track trip.tripId) {
-        <li class="card flex flex-wrap items-center justify-between gap-2 p-4">
+        <li class="flex min-h-11 flex-wrap items-center justify-between gap-2">
           @if (trip.readable) {
             <span>
               {{ trip.current.from.name }} nach {{ trip.current.to.name }},
