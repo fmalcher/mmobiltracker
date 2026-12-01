@@ -1,8 +1,6 @@
 import type { Stop, TripState } from '@mmobiltracker/shared';
 
 export const DEFAULT_CITY = 'Leipzig';
-/** Groups stops that belong to no particular city. */
-export const OTHER_CITY = 'Sonstige';
 export const FAVORITE_COUNT = 6;
 const SUGGESTION_COUNT = 6;
 
@@ -16,7 +14,7 @@ export interface CountedStop extends Stop {
 }
 
 export interface CityGroup {
-  city: string;
+  city: string | null;
   stops: CountedStop[];
 }
 
@@ -69,10 +67,15 @@ export function collectStops(trips: readonly TripState[]): RankedStop[] {
   for (const { current, readable } of trips) {
     if (!readable) continue;
     for (const { name, city } of [current.from, current.to]) {
-      const key = JSON.stringify([name.trim().toLowerCase(), city.trim().toLowerCase()]);
+      const key = JSON.stringify([name.trim().toLowerCase(), city?.trim().toLowerCase() ?? null]);
       const known = stops.get(key);
       if (!known) {
-        stops.set(key, { name: name.trim(), city: city.trim(), count: 1, lastUsed: current.date });
+        stops.set(key, {
+          name: name.trim(),
+          city: city === null ? null : city.trim(),
+          count: 1,
+          lastUsed: current.date,
+        });
       } else {
         known.count++;
         if (current.date > known.lastUsed) known.lastUsed = current.date;
@@ -84,7 +87,7 @@ export function collectStops(trips: readonly TripState[]): RankedStop[] {
       b.count - a.count ||
       compare(b.lastUsed, a.lastUsed) ||
       a.name.localeCompare(b.name, 'de') ||
-      a.city.localeCompare(b.city, 'de'),
+      (a.city ?? '').localeCompare(b.city ?? '', 'de'),
   );
 }
 
@@ -93,7 +96,7 @@ export function collectStops(trips: readonly TripState[]): RankedStop[] {
  * differences in case or whitespace apart, because it exists to find them.
  */
 export function groupStopsByCity(trips: readonly TripState[]): CityGroup[] {
-  const cities = new Map<string, Map<string, CountedStop>>();
+  const cities = new Map<string | null, Map<string, CountedStop>>();
   for (const { current, readable } of trips) {
     if (!readable) continue;
     for (const { name, city } of [current.from, current.to]) {
@@ -109,12 +112,17 @@ export function groupStopsByCity(trips: readonly TripState[]): CityGroup[] {
       city,
       stops: [...stops.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
     }))
-    .sort((a, b) => a.city.localeCompare(b.city, 'de'));
+    .sort((a, b) =>
+      a.city === null || b.city === null
+        ? Number(a.city === null) - Number(b.city === null)
+        : a.city.localeCompare(b.city, 'de'),
+    );
 }
 
 export function collectCities(trips: readonly TripState[]): string[] {
   const counts = new Map<string, { city: string; count: number }>();
   for (const { city, count } of collectStops(trips)) {
+    if (city === null) continue;
     const known = counts.get(city.toLowerCase());
     if (known) known.count += count;
     else counts.set(city.toLowerCase(), { city, count });
@@ -128,7 +136,7 @@ export function collectCities(trips: readonly TripState[]): string[] {
 export function suggestStops(stops: readonly RankedStop[], query: string): Suggestion[] {
   return rank(stops, query, (stop) => stop.name).map(({ name, city }) => ({
     label: name,
-    detail: city,
+    ...(city !== null && { detail: city }),
     stop: { name, city },
   }));
 }

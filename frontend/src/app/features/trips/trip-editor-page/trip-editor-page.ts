@@ -10,6 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   canonicalJson,
+  type Stop,
   toLocalIsoDate,
   type TripContent,
   type TripRevision,
@@ -136,4 +137,4 @@ export class TripEditorPage {
   }
 }
 
-const pickStop = ({ name, city }: { name: string; city: string }) => ({ name, city });
+const pickStop = ({ name, city }: Stop) => ({ name, city });

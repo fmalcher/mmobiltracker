@@ -6,7 +6,6 @@ import { provideRouter } from '@angular/router';
 import { createRevision, type TripContent } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
 import { TRIP_DB, TripDb } from '../../../core/trip-db';
-import { OTHER_CITY } from '../../../core/trip-queries';
 import { TripStore } from '../../../core/trip-store';
 import { TripListPage } from './trip-list-page';
 
@@ -175,7 +174,7 @@ describe('TripListPage', () => {
   });
 
   describe('cities', () => {
-    const cityTrip = (fromCity: string, toCity: string) => {
+    const cityTrip = (fromCity: string | null, toCity: string | null) => {
       const n = ++revisionCounter;
       return createRevision(
         `city-${n}`,
@@ -191,27 +190,28 @@ describe('TripListPage', () => {
     };
 
     /** Normalized full text of both route stops, including the screen-reader prefixes. */
-    const stops = async (fromCity: string, toCity: string) => {
+    const stops = async (fromCity: string | null, toCity: string | null) => {
       await db.addFromServer([cityTrip(fromCity, toCity)]);
       await store.refresh();
       const fixture = TestBed.createComponent(TripListPage);
       await fixture.whenStable();
       const host = fixture.nativeElement as HTMLElement;
+      expect(host.innerHTML).not.toContain('null');
       return Array.from(host.querySelectorAll('.route__stop'), (stop) =>
         stop.textContent?.replace(/\s+/g, ' ').trim(),
       );
     };
 
-    const cases: [string, string, string, string][] = [
+    const cases: [string | null, string | null, string, string][] = [
       ['Leipzig', 'Leipzig', 'Von Hauptbahnhof', 'nach Markt'],
       ['Berlin', 'Berlin', 'Von Berlin Hauptbahnhof', 'nach Berlin Markt'],
       ['Leipzig', 'Berlin', 'Von Leipzig Hauptbahnhof', 'nach Berlin Markt'],
       ['Berlin', 'Leipzig', 'Von Berlin Hauptbahnhof', 'nach Leipzig Markt'],
-      [OTHER_CITY, OTHER_CITY, 'Von Hauptbahnhof', 'nach Markt'],
-      ['Leipzig', OTHER_CITY, 'Von Leipzig Hauptbahnhof', 'nach Markt'],
-      [OTHER_CITY, 'Leipzig', 'Von Hauptbahnhof', 'nach Leipzig Markt'],
-      ['Berlin', OTHER_CITY, 'Von Berlin Hauptbahnhof', 'nach Markt'],
-      [OTHER_CITY, 'Berlin', 'Von Hauptbahnhof', 'nach Berlin Markt'],
+      [null, null, 'Von Hauptbahnhof', 'nach Markt'],
+      ['Leipzig', null, 'Von Leipzig Hauptbahnhof', 'nach Markt'],
+      [null, 'Leipzig', 'Von Hauptbahnhof', 'nach Leipzig Markt'],
+      ['Berlin', null, 'Von Berlin Hauptbahnhof', 'nach Markt'],
+      [null, 'Berlin', 'Von Hauptbahnhof', 'nach Berlin Markt'],
     ];
 
     for (const [from, to, expectedFrom, expectedTo] of cases) {

@@ -879,3 +879,193 @@ test('Favoriten-Chips behalten bei 360 px die Touch-Höhe', async ({ page }) => 
   await expect(chip).toBeVisible();
   expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+/** Saves a trip whose stops have the given cities (`''` clears the field, so no city). */
+async function addIn(page: Page, from: string, to: string, fromCity: string, toCity: string) {
+  await page.goto('/trips/new');
+  await fill(page, from, to);
+  await stop(page, 'Start', 'Stadt').fill(fromCity);
+  await stop(page, 'Ziel', 'Stadt').fill(toCity);
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+  await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+}
+
+test('Stadt ist optional: leer oder nur Leerzeichen wird gespeichert als null, Schema 2', async ({ page }) => {
+  await page.goto('/trips/new');
+  await fill(page, 'A', 'B');
+  await expect(stop(page, 'Start')).toHaveAttribute('aria-required', 'true');
+  await expect(stop(page, 'Ziel')).toHaveAttribute('aria-required', 'true');
+  await expect(stop(page, 'Start', 'Stadt')).not.toHaveAttribute('aria-required', 'true');
+  await expect(stop(page, 'Ziel', 'Stadt')).not.toHaveAttribute('aria-required', 'true');
+  await stop(page, 'Start', 'Stadt').fill('');
+  await stop(page, 'Ziel', 'Stadt').fill('   ');
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+  await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+  await expect(page.getByText('Gib eine Stadt ein.')).toHaveCount(0);
+  await synced(page);
+  const revisions = await server.revisions();
+  expect(revisions).toHaveLength(1);
+  expect(revisions[0]).toMatchObject({ schemaVersion: 2, from: { name: 'A', city: null }, to: { name: 'B', city: null } });
+  expect(revisions[0]!.from).toStrictEqual({ name: 'A', city: null });
+  expect(revisions[0]!.to).toStrictEqual({ name: 'B', city: null });
+  // No city is shown in the list and nothing says "null".
+  await expect(page.locator('.route__city')).toHaveCount(0);
+  await expect(page.getByRole('article')).toHaveText(/Von\s+A\s+nach\s+B/);
+  await expect(page.getByRole('article')).not.toContainText('null');
+});
+
+for (const field of ['Haltestelle', 'Stadt']) {
+  test(`${field}: mehr als 200 Zeichen zeigen einen Fehler und werden nicht gespeichert`, async ({ page }) => {
+    await page.goto('/trips/new');
+    await fill(page, 'A', 'B');
+    const input = stop(page, 'Start', field);
+    await input.fill('x'.repeat(201));
+    // Nothing may cut the input short silently, the error has to be shown.
+    await expect(input).toHaveValue('x'.repeat(201));
+    await expect(input).not.toHaveAttribute('maxlength', /.*/);
+    await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+    await expect(page.getByText('Gib höchstens 200 Zeichen ein.')).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAccessibleDescription('Gib höchstens 200 Zeichen ein.');
+    await expect(input).toHaveValue('x'.repeat(201));
+    await expect(page.getByText('Fahrt gespeichert')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/trips\/new/);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await input.fill('x'.repeat(200));
+    await page.getByRole('heading', { level: 1 }).click();
+    await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+    await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+    await synced(page);
+    const revisions = await server.revisions();
+    expect(revisions).toHaveLength(1);
+    expect(field === 'Stadt' ? revisions[0]!.from.city : revisions[0]!.from.name).toBe('x'.repeat(200));
+  });
+}
+
+test('Haltestelle: leer oder nur Leerzeichen zeigen den Fehler und werden nicht gespeichert', async ({ page }) => {
+  await page.goto('/trips/new');
+  await stop(page, 'Ziel').fill('B');
+  for (const value of ['', '   ']) {
+    await stop(page, 'Start').fill(value);
+    await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+    await expect(stop(page, 'Start')).toBeFocused();
+    await expect(stop(page, 'Start')).toHaveAccessibleDescription('Gib eine Haltestelle ein.');
+    await expect(page.getByText('Fahrt gespeichert')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/trips\/new/);
+  }
+  await stop(page, 'Start').fill('x'.repeat(200));
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+  await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+  await synced(page);
+  expect(await server.revisions()).toHaveLength(1);
+});
+
+test('Favorit und Vorschlag ohne Stadt leeren das Stadtfeld', async ({ page }) => {
+  await addIn(page, 'Hof', 'Markt', '', '');
+  await page.goto('/trips/new');
+  await expect(stop(page, 'Start', 'Stadt')).toHaveValue('Leipzig');
+  const chip = page.getByRole('group', { name: 'Start', exact: true }).getByRole('button', { name: 'Hof' });
+  await expect(chip).toHaveText(/^\s*Hof\s*$/);
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await chip.tap();
+  await expect(stop(page, 'Start')).toHaveValue('Hof');
+  await expect(stop(page, 'Start', 'Stadt')).toHaveValue('');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+
+  await stop(page, 'Ziel', 'Stadt').fill('Halle');
+  await stop(page, 'Ziel').fill('mar');
+  const option = page.getByRole('option', { name: /Markt/ });
+  await expect(option).toHaveText(/^\s*Markt\s*$/);
+  await option.tap();
+  await expect(stop(page, 'Ziel')).toHaveValue('Markt');
+  await expect(stop(page, 'Ziel', 'Stadt')).toHaveValue('');
+});
+
+test('Fahrt ohne Stadt: unverändert speichern erzeugt keine Revision, Rückfahrt behält null', async ({ page }) => {
+  await addIn(page, 'A', 'B', '', '');
+  await synced(page);
+  expect(await server.revisions()).toHaveLength(1);
+
+  await page.getByRole('link', { name: /Bearbeiten/ }).click();
+  await expect(stop(page, 'Start', 'Stadt')).toHaveValue('');
+  await expect(stop(page, 'Ziel', 'Stadt')).toHaveValue('');
+  await page.getByRole('button', { name: 'Änderung speichern' }).click();
+  await expect(page.getByText('Änderung gespeichert')).toBeVisible();
+  await syncButton(page).click();
+  await synced(page);
+  expect(await server.revisions()).toHaveLength(1);
+
+  await page.getByRole('link', { name: /Rückfahrt erfassen/ }).click();
+  await expect(stop(page, 'Start')).toHaveValue('B');
+  await expect(stop(page, 'Start', 'Stadt')).toHaveValue('');
+  await expect(stop(page, 'Ziel', 'Stadt')).toHaveValue('');
+  await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await synced(page);
+  const revisions = await server.revisions();
+  expect(revisions).toHaveLength(2);
+  for (const revision of revisions) {
+    expect(revision.from.city).toBeNull();
+    expect(revision.to.city).toBeNull();
+  }
+});
+
+test('Haltestellenliste: „Ohne Stadt“ steht zuletzt, ohne Überlauf und barrierefrei bei 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await addIn(page, 'Zoo', 'Hbf', '', '');
+  await addIn(page, 'HTWK', 'Markt', 'Leipzig', 'Halle');
+  await navLink(page, 'Haltestellen').click();
+  await expect(page.getByRole('heading', { name: 'Haltestellen', level: 1 })).toBeFocused();
+  const headings = page.getByRole('heading', { level: 2 });
+  await expect(headings).toHaveCount(3);
+  await expect(headings.nth(0)).toHaveText(/^\s*Halle \(1 Haltestelle\)\s*$/);
+  await expect(headings.nth(1)).toHaveText(/^\s*Leipzig \(1 Haltestelle\)\s*$/);
+  await expect(headings.nth(2)).toHaveText(/^\s*Ohne Stadt \(2 Haltestellen\)\s*$/);
+  await expect(page.getByRole('main')).not.toContainText('null');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goto('/trips');
+  await expect(page.getByRole('article')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto('/trips/new');
+  await stop(page, 'Start', 'Stadt').fill('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('Konflikt: Fahrten mit und ohne Stadt zeigen kein hängendes Komma', async ({ browser }) => {
+  const options = { ...devices['iPhone 15'], baseURL: BASE, locale: 'de-DE', serviceWorkers: 'block' as const };
+  const [a, b] = await Promise.all([browser.newContext(options), browser.newContext(options)]);
+  const [pa, pb] = [await a.newPage(), await b.newPage()];
+  await addIn(pa, 'A', 'B', '', 'Halle');
+  await synced(pa);
+  await pb.goto('/trips');
+  await expect(pb.getByRole('article')).toHaveCount(1);
+  const edit = async (page: Page, price: string) => {
+    await page.getByRole('link', { name: /Bearbeiten/ }).click();
+    await page.getByLabel(/Preis in Euro/).fill(price);
+  };
+  await edit(pb, '2,00');
+  await edit(pa, '1,00');
+  await pa.getByRole('button', { name: 'Änderung speichern' }).click();
+  await synced(pa);
+  await pb.evaluate(() => localStorage.clear());
+  await pb.getByRole('button', { name: 'Änderung speichern' }).click();
+  await expect(pb.getByText('Mehrere Versionen', { exact: true })).toBeVisible();
+  await pb.getByRole('link', { name: /Version auswählen/ }).click();
+  const versions = pb.getByRole('listitem').filter({ has: pb.getByRole('heading', { name: /^Version/ }) });
+  await expect(versions).toHaveCount(2);
+  for (const version of await versions.all()) {
+    await expect(version.locator('dd').nth(0)).toHaveText('A');
+    await expect(version.locator('dd').nth(1)).toHaveText('B, Halle');
+  }
+  await expect(pb.getByRole('main')).not.toContainText('null');
+  expect((await new AxeBuilder({ page: pb }).analyze()).violations).toEqual([]);
+  await a.close();
+  await b.close();
+});

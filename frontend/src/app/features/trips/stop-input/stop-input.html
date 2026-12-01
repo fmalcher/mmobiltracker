@@ -2,7 +2,7 @@
   <legend class="mb-2 text-lg font-bold">{{ legend() }}</legend>
   @if (favorites().length > 0) {
     <ul class="favorites" [aria-label]="'Häufige Haltestellen für ' + legend()">
-      @for (stop of favorites(); track stop.name + '|' + stop.city) {
+      @for (stop of favorites(); track stop.name + '|' + (stop.city ?? '')) {
         <li class="flex-none">
           <button
             type="button"
@@ -11,7 +11,7 @@
             (click)="select(stop)"
           >
             {{ stop.name }}
-            @if (stop.city !== defaultCity) {
+            @if (stop.city !== null && stop.city !== defaultCity) {
               <span class="font-normal">({{ stop.city }})</span>
             }
           </button>

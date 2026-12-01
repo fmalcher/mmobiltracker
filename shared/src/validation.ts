@@ -18,7 +18,7 @@ export const isFilledText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '' && value.length <= LIMITS.text;
 
 const isStop = (value: unknown): value is Stop =>
-  isObject(value) && isFilledText(value['name']) && isFilledText(value['city']);
+  isObject(value) && isFilledText(value['name']) && (value['city'] === null || isFilledText(value['city']));
 
 /** Whether this app version can read the content, independent of the schema version. */
 export function hasReadableContent(value: unknown): value is TripContent {

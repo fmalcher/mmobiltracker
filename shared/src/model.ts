@@ -1,8 +1,9 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface Stop {
   name: string;
-  city: string;
+  /** Null when the stop belongs to no city (since schema version 2). */
+  city: string | null;
 }
 
 /** The user-editable content of a trip. */

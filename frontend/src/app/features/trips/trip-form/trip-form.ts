@@ -1,7 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { FormField, form, maxLength, required, submit, validate } from '@angular/forms/signals';
-import { LIMITS, isFilledText, isIsoDate, type TripContent } from '@mmobiltracker/shared';
+import { LIMITS, isIsoDate, type TripContent } from '@mmobiltracker/shared';
 import { FARES, type Fare } from '../../../core/fares';
 import { formatPriceInput, parsePrice } from '../../../core/price-input';
 import { StopInput } from '../stop-input/stop-input';
@@ -24,8 +24,8 @@ export class TripForm {
   readonly #start = computed(() => {
     const { from, to, date, priceCents, comment } = this.initial();
     return {
-      from: { name: from.name, city: from.city },
-      to: { name: to.name, city: to.city },
+      from: { name: from.name, city: from.city ?? '' },
+      to: { name: to.name, city: to.city ?? '' },
       date,
       price: priceCents === null ? '' : formatPriceInput(priceCents),
       comment: comment ?? '',
@@ -36,21 +36,21 @@ export class TripForm {
   protected readonly tripForm = form(this.#model, (path) => {
     for (const stop of [path.from, path.to]) {
       required(stop.name, { message: 'Gib eine Haltestelle ein.' });
-      required(stop.city, { message: 'Gib eine Stadt ein.' });
+      validate(stop.name, ({ value }) =>
+        value() !== '' && value().trim() === ''
+          ? { kind: 'blank', message: 'Gib eine Haltestelle ein.' }
+          : undefined,
+      );
       for (const text of [stop.name, stop.city]) {
-        validate(text, ({ value }) =>
-          value() === '' || isFilledText(value())
-            ? undefined
-            : { kind: 'text', message: 'Gib 1 bis 200 Zeichen ein.' },
-        );
+        maxLength(text, LIMITS.text, { message: `Gib höchstens ${LIMITS.text} Zeichen ein.` });
       }
     }
     validate(path.date, ({ value }) =>
-      isIsoDate(value()) ? undefined : { kind: 'date', message: 'Gib ein gültiges Datum ein.' },
+      isIsoDate(value()) ? undefined : { kind: 'invalidDate', message: 'Gib ein gültiges Datum ein.' },
     );
     validate(path.price, ({ value }) =>
       parsePrice(value()) === undefined
-        ? { kind: 'price', message: 'Gib einen Preis wie 3,80 ein oder lass das Feld leer.' }
+        ? { kind: 'invalidPrice', message: 'Gib einen Preis wie 3,80 ein oder lass das Feld leer.' }
         : undefined,
     );
     maxLength(path.comment, LIMITS.comment, {
@@ -79,8 +79,8 @@ export class TripForm {
         const { from, to, date, price, comment } = this.#model();
         try {
           await this.save()({
-            from: { name: from.name.trim(), city: from.city.trim() },
-            to: { name: to.name.trim(), city: to.city.trim() },
+            from: { name: from.name.trim(), city: from.city.trim() || null },
+            to: { name: to.name.trim(), city: to.city.trim() || null },
             date,
             priceCents: parsePrice(price) ?? null,
             comment: comment.trim() || null,

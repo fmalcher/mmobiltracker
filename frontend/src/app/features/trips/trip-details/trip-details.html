@@ -1,9 +1,9 @@
 @let trip = revision();
 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
   <dt class="text-muted">Start</dt>
-  <dd>{{ trip.from.name }}, {{ trip.from.city }}</dd>
+  <dd>{{ trip.from.name }}@if (trip.from.city !== null) {, {{ trip.from.city }}}</dd>
   <dt class="text-muted">Ziel</dt>
-  <dd>{{ trip.to.name }}, {{ trip.to.city }}</dd>
+  <dd>{{ trip.to.name }}@if (trip.to.city !== null) {, {{ trip.to.city }}}</dd>
   <dt class="text-muted">Datum</dt>
   <dd>{{ trip.date | date: 'dd.MM.yyyy' }}</dd>
   <dt class="text-muted">Preis</dt>

@@ -25,6 +25,7 @@ import type { Suggestion } from '../../core/trip-queries';
 })
 export class Autocomplete implements FormValueControl<string> {
   readonly value = model('');
+  readonly required = input(false);
   readonly touched = input(false);
   readonly invalid = input(false);
   readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);

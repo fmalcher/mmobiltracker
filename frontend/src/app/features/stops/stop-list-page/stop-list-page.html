@@ -4,7 +4,7 @@
   @for (group of store.stopsByCity(); track group.city) {
     <section class="mb-6" [aria-labelledby]="'city-' + $index">
       <h2 class="mb-2 font-bold text-muted" [id]="'city-' + $index">
-        {{ group.city }} ({{ group.stops.length | i18nPlural: stopCountMapping }})
+        {{ group.city ?? 'Ohne Stadt' }} ({{ group.stops.length | i18nPlural: stopCountMapping }})
       </h2>
       <ul class="card px-4 py-2">
         @for (stop of group.stops; track stop.name) {

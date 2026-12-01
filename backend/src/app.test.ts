@@ -11,7 +11,7 @@ import { RevisionStore } from './revision-store.ts';
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const rev = (n: number, extra: object = {}) => ({
   id: uuid(n), tripId: uuid(900 + n), parents: [], createdAt: '2026-11-30T10:00:00.000Z',
-  schemaVersion: 1, deleted: false, from: { name: 'A', city: 'Leipzig' },
+  schemaVersion: 2, deleted: false, from: { name: 'A', city: 'Leipzig' },
   to: { name: 'B', city: 'Leipzig' }, date: '2026-11-30', priceCents: null, comment: null, ...extra,
 });
 
@@ -46,9 +46,25 @@ describe('push', () => {
     expect(store.get([uuid(1)])[0]?.priceCents).toBeNull();
   });
   it('keeps unknown fields and newer versions unchanged', async () => {
-    const newer = rev(2, { schemaVersion: 7, from: ['x'], extra: { a: 1 } });
+    const newer = rev(2, { schemaVersion: 3, from: ['x'], extra: { a: 1 } });
     await push(rev(1, { line: '11' }), newer);
     expect(store.get([uuid(1), uuid(2)])).toEqual([rev(1, { line: '11' }), newer]);
+  });
+  it('stores a revision without a city unchanged', async () => {
+    const cityless = rev(1, { from: { name: 'A', city: null }, to: { name: 'B', city: null } });
+    expect(await push(cityless)).toEqual({ accepted: [uuid(1)], rejected: [] });
+    expect(store.get([uuid(1)])).toEqual([cityless]);
+    const response = await app.inject({ method: 'POST', url: API.reconcile, payload: { ids: [] } });
+    expect(response.json().revisions).toEqual([cityless]);
+  });
+  it('still accepts revisions of version 1', async () => {
+    const old = rev(1, { schemaVersion: 1 });
+    expect(await push(old)).toEqual({ accepted: [uuid(1)], rejected: [] });
+    expect(store.get([uuid(1)])).toEqual([old]);
+  });
+  it.each([[undefined], [''], [' ']])('rejects the city %j', async (city) => {
+    const from = city === undefined ? { name: 'A' } : { name: 'A', city };
+    expect((await push(rev(1, { from }))).rejected).toEqual([{ id: uuid(1), reason: 'invalid-content' }]);
   });
   it('answers 400 to malformed requests', async () => {
     expect((await app.inject({ method: 'POST', url: API.push, payload: {} })).statusCode).toBe(400);

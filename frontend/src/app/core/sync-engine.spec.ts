@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import {
   LIMITS,
+  createRevision,
   digestIds,
   sameRevision,
   type TripContent,
@@ -135,6 +136,24 @@ describe('SyncEngine', () => {
     });
     await engine.syncNow();
     expect(store.trips()[0]?.current.priceCents).toBe(250);
+  });
+
+  it('stores a revision without a city from the server unchanged', async () => {
+    const id = '0b0c0d0e-0000-4000-8000-000000000003';
+    const cityless: TripRevision = {
+      ...createRevision('0b0c0d0e-0000-4000-9000-000000000003', {
+        ...content,
+        from: { name: 'HTWK', city: null },
+        to: { name: 'Südplatz', city: null },
+      }, { id, createdAt: '2026-11-30T10:00:00.000Z' }),
+    };
+    server.data.set(id, cityless);
+    await engine.syncNow();
+    expect(store.pendingCount()).toBe(0);
+    expect(store.rejectedCount()).toBe(0);
+    expect(store.trips()).toHaveLength(1);
+    expect(store.trips()[0]?.current).toEqual(cityless);
+    expect(store.trips()[0]?.current.from.city).toBeNull();
   });
 
   it('keeps rejected revisions and retries them only on request', async () => {

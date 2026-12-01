@@ -4,7 +4,7 @@ import * as s from './index.ts';
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const rev = (n: number, parents: number[] = [], extra: object = {}): s.TripRevision => ({
   id: uuid(n), tripId: uuid(999), parents: parents.map(uuid), createdAt: '2026-11-30T10:00:00.000Z',
-  schemaVersion: 1, deleted: false, from: { name: 'HTWK', city: 'Leipzig' },
+  schemaVersion: s.SCHEMA_VERSION, deleted: false, from: { name: 'HTWK', city: 'Leipzig' },
   to: { name: 'Südplatz', city: 'Leipzig' }, date: '2026-11-30', priceCents: null, comment: null, ...extra,
 });
 const one = (...revisions: s.TripRevision[]) => s.buildTrips(revisions)[0]!;
@@ -44,9 +44,28 @@ describe('revisions', () => {
     expect(next).toMatchObject({ line: '11', from: { name: 'Markt', platform: 'A' } });
   });
   it('never writes to trips of a newer version', () => {
-    const base = rev(1, [], { schemaVersion: 2 });
+    const base = rev(1, [], { schemaVersion: s.SCHEMA_VERSION + 1 });
     expect(one(base).readOnly).toBe(true);
     expect(() => s.reviseTrip(base, [base], {}, { id: uuid(2), createdAt: '' })).toThrow();
+  });
+});
+
+describe('schema version 2', () => {
+  const ids = { id: uuid(2), createdAt: rev(1).createdAt };
+  it('is the version of new revisions, with or without a city', () => {
+    expect(s.SCHEMA_VERSION).toBe(2);
+    const content = { from: { name: 'A', city: null }, to: { name: 'B', city: 'Halle' }, date: '2026-11-30', priceCents: null, comment: null };
+    const created = s.createRevision(uuid(999), content, ids);
+    expect(created).toMatchObject({ schemaVersion: 2, from: { city: null }, to: { city: 'Halle' } });
+    expect(s.validateRevision(created)).toBeNull();
+  });
+  it('turns a trip of version 1 into version 2 when its city is removed, keeping unknown fields', () => {
+    const base = rev(1, [], { schemaVersion: 1, line: '11', from: { name: 'HTWK', city: 'Leipzig', platform: 'A' } });
+    const before = structuredClone(base);
+    const next = s.reviseTrip(base, [base], { from: { name: 'HTWK', city: null } }, ids);
+    expect(next).toMatchObject({ schemaVersion: 2, line: '11', parents: [base.id], from: { name: 'HTWK', city: null, platform: 'A' } });
+    expect(s.validateRevision(next)).toBeNull();
+    expect(base).toEqual(before);
   });
 });
 
@@ -63,8 +82,31 @@ describe('validation', () => {
     expect(s.validateRevision(rev(1, [], extra))).toBe(reason);
   });
   it('checks newer schema versions only structurally', () => {
-    expect(s.validateRevision(rev(1, [], { schemaVersion: 2, from: 'changed' }))).toBeNull();
-    expect(s.validateRevision(rev(1, [], { schemaVersion: 2, id: 'x' }))).toBe('invalid-id');
+    const newer = s.SCHEMA_VERSION + 1;
+    expect(s.validateRevision(rev(1, [], { schemaVersion: newer, from: 'changed' }))).toBeNull();
+    expect(s.validateRevision(rev(1, [], { schemaVersion: newer, id: 'x' }))).toBe('invalid-id');
+  });
+  it('accepts a stop without a city in versions 1 and 2, but only as null', () => {
+    const cityless = { from: { name: 'HTWK', city: null } };
+    for (const schemaVersion of [1, 2]) {
+      expect(s.validateRevision(rev(1, [], { schemaVersion, ...cityless }))).toBeNull();
+    }
+    expect(s.hasReadableContent(rev(1, [], cityless))).toBe(true);
+  });
+  it.each([[undefined], [''], [' ']])('rejects the city %j', (city) => {
+    const from = city === undefined ? { name: 'HTWK' } : { name: 'HTWK', city };
+    for (const schemaVersion of [1, 2]) {
+      expect(s.validateRevision(rev(1, [], { schemaVersion, from }))).toBe('invalid-content');
+    }
+    expect(s.hasReadableContent(rev(1, [], { from }))).toBe(false);
+  });
+  it('rejects a city that is too long', () => {
+    expect(s.validateRevision(rev(1, [], { from: { name: 'A', city: 'x'.repeat(s.LIMITS.text + 1) } }))).toBe('invalid-content');
+  });
+  it('still reads revisions of version 1 with cities', () => {
+    const old = rev(1, [], { schemaVersion: 1 });
+    expect(s.validateRevision(old)).toBeNull();
+    expect(one(old)).toMatchObject({ readOnly: false, current: { from: { city: 'Leipzig' } } });
   });
 });
 

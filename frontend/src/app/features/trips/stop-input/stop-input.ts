@@ -11,6 +11,12 @@ import {
 import { TripStore } from '../../../core/trip-store';
 import { Autocomplete } from '../../../shared/autocomplete/autocomplete';
 
+/** The form model of a stop; an empty city stands for no city. */
+export interface StopFormValue {
+  name: string;
+  city: string;
+}
+
 @Component({
   imports: [Autocomplete, FormField],
   selector: 'app-stop-input',
@@ -20,7 +26,7 @@ import { Autocomplete } from '../../../shared/autocomplete/autocomplete';
 export class StopInput {
   readonly #store = inject(TripStore);
 
-  readonly field = input.required<FieldTree<Stop>>();
+  readonly field = input.required<FieldTree<StopFormValue>>();
   readonly legend = input.required<string>();
   readonly idPrefix = input.required<string>();
 
@@ -31,11 +37,11 @@ export class StopInput {
 
   protected isSelected({ name, city }: Stop): boolean {
     const value = this.field()().value();
-    return value.name.trim() === name && value.city.trim() === city;
+    return value.name.trim() === name && value.city.trim() === (city ?? '');
   }
 
   protected select({ name, city }: Stop): void {
-    this.field()().value.set({ name, city });
+    this.field()().value.set({ name, city: city ?? '' });
   }
 
   protected onPicked({ stop }: Suggestion): void {

@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Stop, TripState } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
-import { DEFAULT_CITY, groupByMonth, OTHER_CITY } from '../../../core/trip-queries';
+import { DEFAULT_CITY, groupByMonth } from '../../../core/trip-queries';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../../sync/sync-button/sync-button';
 
@@ -34,7 +34,7 @@ export class TripListPage {
 
   /** The default city is only left out if the whole trip stays within it. */
   protected showCity(stop: Stop, otherStop: Stop): boolean {
-    if (stop.city === OTHER_CITY) return false;
+    if (stop.city === null) return false;
     return stop.city !== DEFAULT_CITY || otherStop.city !== DEFAULT_CITY;
   }
 

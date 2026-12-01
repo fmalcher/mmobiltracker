@@ -58,6 +58,17 @@ describe('parseDump', () => {
     expect(result).toEqual(newer);
   });
 
+  it('round-trips stops without a city', () => {
+    const cityless: TripRevision = {
+      ...revision(1),
+      from: { name: 'HTWK', city: null },
+      to: { name: 'Markt', city: null },
+    };
+    const result = parseDump(dump(stored(cityless)));
+    expect(result).toEqual([cityless]);
+    expect(result[0]?.from.city).toBeNull();
+  });
+
   it('accepts a leading byte order mark', () => {
     const text = `﻿${serializeDump([stored(revision(1))])}`;
     expect(parseDump(bytes(text))).toHaveLength(1);
