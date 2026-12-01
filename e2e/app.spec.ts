@@ -114,6 +114,83 @@ test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rück
   await expect(page.getByRole('article')).toHaveCount(2);
 });
 
+const LOCK_LABEL = 'Bearbeitungssperre für alte Fahrten';
+const day = 24 * 60 * 60 * 1000;
+const lockCheckbox = (page: Page) => page.getByRole('checkbox', { name: LOCK_LABEL });
+
+/** Records an old trip and returns to the present. */
+async function addOld(page: Page, from: string, to: string) {
+  const now = Date.now();
+  await page.clock.setFixedTime(now - 31 * day);
+  await add(page, from, to);
+  await page.clock.setFixedTime(now);
+  await page.goto('/trips');
+}
+
+test('Bearbeitungssperre: lässt sich in den Einstellungen aus- und wieder einschalten', async ({ page }) => {
+  await addOld(page, 'A', 'B');
+  await expect(page.getByRole('link', { name: 'Bearbeiten: A nach B' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
+  await expect(page.locator('form')).toHaveCount(0);
+  await page.getByRole('main').getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(lockCheckbox(page)).toBeChecked();
+  await lockCheckbox(page).uncheck();
+  await expect(lockCheckbox(page)).not.toBeChecked();
+
+  await page.goto('/trips');
+  await page.getByRole('link', { name: 'Bearbeiten: A nach B' }).click();
+  await fill(page, 'A', 'Neu');
+  await page.getByRole('button', { name: 'Änderung speichern' }).click();
+  await expect(page.getByRole('article')).toContainText('Neu');
+
+  await page.reload();
+  await page.getByRole('link', { name: 'Bearbeiten: A nach Neu' }).click();
+  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
+  await expect(page.getByRole('article')).toHaveCount(0);
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /Wiederherstellen/ }).click();
+  await page.reload();
+  await expect(lockCheckbox(page)).not.toBeChecked();
+  await page.goto('/trips');
+  await expect(page.getByRole('link', { name: 'Bearbeiten: A nach Neu' })).toBeVisible();
+
+  await page.goto('/settings');
+  await lockCheckbox(page).check();
+  await page.goto('/trips');
+  await expect(page.getByRole('link', { name: 'Ansehen: A nach Neu' })).toBeVisible();
+  await page.getByRole('link', { name: 'Ansehen: A nach Neu' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+});
+
+test('Bearbeitungssperre: Barrierefreiheit und Touch-Ziel', async ({ page }) => {
+  await addOld(page, 'A', 'B');
+  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto('/settings');
+  await expect(lockCheckbox(page)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const label = await page.locator('label', { hasText: LOCK_LABEL }).boundingBox();
+  expect(label!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('Bearbeitungssperre: Speichern der Einstellung schlägt fehl', async ({ page }) => {
+  await page.goto('/settings');
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'mmobiltracker.editLock') throw new Error('quota');
+      return original.call(this, key, value);
+    };
+  });
+  await lockCheckbox(page).click();
+  await expect(page.getByText('Die Einstellung konnte nicht gespeichert werden. Versuch es bitte erneut.')).toBeVisible();
+  await expect(lockCheckbox(page)).toBeChecked();
+});
+
 test('Validierung fokussiert das erste ungültige Feld und warnt vor dem Verwerfen', async ({ page }) => {
   await page.goto('/trips');
   await page.getByRole('link', { name: 'Neue Fahrt' }).click();

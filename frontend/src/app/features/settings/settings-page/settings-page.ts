@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, DOCUMENT, inject, signal } from '@angular/core';
 import { toLocalIsoDate, type TripState } from '@mmobiltracker/shared';
+import { EditLock } from '../../../core/edit-lock';
 import { Notifier } from '../../../core/notifier';
 import { serializeDump } from '../../../core/trip-dump';
+import { EDIT_DAYS } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../../sync/sync-button/sync-button';
 import { TripImport } from '../trip-import/trip-import';
@@ -15,6 +17,8 @@ import { TripImport } from '../trip-import/trip-import';
 })
 export class SettingsPage {
   protected readonly store = inject(TripStore);
+  protected readonly editLock = inject(EditLock);
+  protected readonly editDays = EDIT_DAYS;
   readonly #notifier = inject(Notifier);
   readonly #document = inject(DOCUMENT);
   protected readonly persisted = signal<boolean | null>(null);
@@ -30,6 +34,14 @@ export class SettingsPage {
       text: granted
         ? 'Speicher ist geschützt'
         : 'Der Browser hat das abgelehnt. Installiere die App und versuch es erneut.',
+    });
+  }
+
+  protected toggleEditLock(input: HTMLInputElement): void {
+    if (this.editLock.setEnabled(input.checked)) return;
+    input.checked = this.editLock.enabled();
+    this.#notifier.show({
+      text: 'Die Einstellung konnte nicht gespeichert werden. Versuch es bitte erneut.',
     });
   }
 

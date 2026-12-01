@@ -14,9 +14,10 @@ import {
   type TripContent,
   type TripRevision,
 } from '@mmobiltracker/shared';
+import { EditLock } from '../../../core/edit-lock';
 import { Notifier } from '../../../core/notifier';
 import { DEFAULT_CITY } from '../../../core/trip-queries';
-import { EDIT_DAYS, isLocked } from '../../../core/trip-lock';
+import { EDIT_DAYS } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { TripConflict } from '../trip-conflict/trip-conflict';
 import { TripDetails } from '../trip-details/trip-details';
@@ -32,6 +33,7 @@ export class TripEditorPage {
   readonly #store = inject(TripStore);
   readonly #router = inject(Router);
   readonly #notifier = inject(Notifier);
+  readonly #editLock = inject(EditLock);
   protected readonly tripForm = viewChild(TripForm);
   #done = false;
 
@@ -50,7 +52,7 @@ export class TripEditorPage {
   /** Decided when the page is opened, so that input is never lost while the form is open. */
   protected readonly locked = computed(() => {
     const trip = this.trip();
-    return trip !== undefined && isLocked(trip);
+    return trip !== undefined && untracked(() => this.#editLock.applies(trip));
   });
   protected readonly editDays = EDIT_DAYS;
 

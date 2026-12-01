@@ -12,6 +12,25 @@
     </dl>
   </section>
 
+  <section aria-labelledby="editing" class="grid gap-3">
+    <h2 id="editing" class="text-lg font-bold">Bearbeiten</h2>
+    <label class="flex min-h-11 cursor-pointer items-center gap-3">
+      <input
+        #lock
+        type="checkbox"
+        class="size-11 flex-none accent-brand"
+        aria-describedby="edit-lock-hint"
+        [checked]="editLock.enabled()"
+        (change)="toggleEditLock(lock)"
+      />
+      Bearbeitungssperre für alte Fahrten
+    </label>
+    <p id="edit-lock-hint" class="text-muted">
+      Schützt Fahrten, die du vor mehr als {{ editDays }} Tagen erfasst hast, vor versehentlichem
+      Ändern und Löschen. Die Einstellung gilt nur auf diesem Gerät.
+    </p>
+  </section>
+
   <section aria-labelledby="storage" class="grid gap-3">
     <h2 id="storage" class="text-lg font-bold">Daten auf diesem Gerät</h2>
     <p>

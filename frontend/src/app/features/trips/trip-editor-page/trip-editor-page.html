@@ -22,8 +22,9 @@
     } @else if (locked()) {
       <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt ansehen</h1>
       <p class="mb-4">
-        Du hast diese Fahrt vor mehr als {{ editDays }} Tagen erfasst. Du kannst sie nicht mehr
-        bearbeiten oder löschen.
+        Du hast diese Fahrt vor mehr als {{ editDays }} Tagen erfasst. Deshalb ist sie gegen
+        versehentliche Änderungen gesperrt. Du kannst die Bearbeitungssperre in den
+        <a routerLink="/settings" class="text-brand underline">Einstellungen</a> ausschalten.
       </p>
       <app-trip-details class="card block p-4" [revision]="trip.current" />
     } @else {

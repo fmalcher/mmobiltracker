@@ -2,8 +2,8 @@ import { CurrencyPipe, DatePipe, I18nPluralPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TripState } from '@mmobiltracker/shared';
+import { EditLock } from '../../../core/edit-lock';
 import { DEFAULT_CITY, groupByMonth } from '../../../core/trip-queries';
-import { isLocked } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../../sync/sync-button/sync-button';
 
@@ -17,6 +17,7 @@ const PAGE = 100;
 })
 export class TripListPage {
   protected readonly store = inject(TripStore);
+  readonly #editLock = inject(EditLock);
   readonly #limit = signal(PAGE);
 
   readonly #readable = computed(() => this.store.trips().filter((trip) => trip.readable));
@@ -34,7 +35,7 @@ export class TripListPage {
 
   protected openLabel(trip: TripState): string {
     if (trip.conflict) return 'Version auswählen';
-    return isLocked(trip) ? 'Ansehen' : 'Bearbeiten';
+    return this.#editLock.applies(trip) ? 'Ansehen' : 'Bearbeiten';
   }
 
   protected showMore(): void {
