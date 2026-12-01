@@ -101,7 +101,7 @@ export class TripEditorPage {
 
   protected async remove(): Promise<void> {
     const trip = this.trip();
-    if (!trip) return;
+    if (!trip || !confirm('Möchtest du diese Fahrt löschen?')) return;
     let deleted: TripRevision | undefined;
     const ok = await this.#attempt(async () => {
       deleted = await this.#store.revise(trip.current, trip.heads, { deleted: true });

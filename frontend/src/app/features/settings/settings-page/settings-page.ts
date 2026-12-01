@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, DOCUMENT, inject, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { Component, DOCUMENT, inject, LOCALE_ID, signal } from '@angular/core';
 import { toLocalIsoDate, type TripState } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
 import { Notifier } from '../../../core/notifier';
@@ -21,6 +21,7 @@ export class SettingsPage {
   protected readonly editDays = EDIT_DAYS;
   readonly #notifier = inject(Notifier);
   readonly #document = inject(DOCUMENT);
+  readonly #locale = inject(LOCALE_ID);
   protected readonly persisted = signal<boolean | null>(null);
 
   constructor() {
@@ -46,6 +47,13 @@ export class SettingsPage {
   }
 
   protected async restore(trip: TripState): Promise<void> {
+    const { from, to, date } = trip.current;
+    const day = formatDate(date, 'dd.MM.yyyy', this.#locale);
+    if (
+      !confirm(`Möchtest du die Fahrt von ${from.name} nach ${to.name} am ${day} wiederherstellen?`)
+    ) {
+      return;
+    }
     try {
       await this.store.revise(trip.current, trip.heads, { deleted: false });
       this.#notifier.show({ text: 'Fahrt wiederhergestellt' });
