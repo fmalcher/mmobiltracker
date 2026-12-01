@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { devices, expect, test, webkit, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { devices, expect, test, webkit, type BrowserContext, type Dialog, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, Server } from './server';
@@ -29,6 +29,46 @@ async function add(page: Page, from: string, to: string, price?: string) {
   await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
 }
 const synced = (page: Page) => expect(page.getByText('Alles synchronisiert')).toBeVisible();
+
+/**
+ * Clicks and answers every native dialog this click opens (accept or dismiss),
+ * waits for the visible `result` of the click, then asserts the exact messages.
+ * Waiting first means a dialog that arrives late cannot slip past the check.
+ * `null` means no dialog may appear. The handler is scoped to this one click
+ * and always removed, so unexpected dialogs elsewhere are not hidden.
+ */
+async function clickWithDialog(
+  page: Page,
+  target: Locator,
+  expected: string | RegExp | null,
+  accept: boolean,
+  result: () => Promise<unknown>,
+) {
+  const messages: string[] = [];
+  const handler = (dialog: Dialog) => {
+    messages.push(dialog.message());
+    return accept ? dialog.accept() : dialog.dismiss();
+  };
+  page.on('dialog', handler);
+  try {
+    await target.click();
+    await result();
+  } finally {
+    page.off('dialog', handler);
+  }
+  if (expected === null) expect(messages).toEqual([]);
+  else if (typeof expected === 'string') expect(messages).toEqual([expected]);
+  else {
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatch(expected);
+  }
+}
+const DELETE_MESSAGE = 'Möchtest du diese Fahrt löschen?';
+const deleteTrip = (page: Page, result: () => Promise<unknown>) =>
+  clickWithDialog(page, page.getByRole('button', { name: 'Fahrt löschen' }), DELETE_MESSAGE, true, result);
+const restoreTrip = (page: Page, message: string | RegExp, result: () => Promise<unknown>) =>
+  clickWithDialog(page, page.getByRole('button', { name: /Wiederherstellen/ }), message, true, result);
+const noDeletedTrips = (page: Page) => expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
 
 test('Anlegen, Bearbeiten, Rückfahrt, Preise', async ({ page }) => {
   await page.goto('/');
@@ -71,19 +111,46 @@ test('Anlegen, Bearbeiten, Rückfahrt, Preise', async ({ page }) => {
 });
 
 test('Löschen, Rückgängig, Wiederherstellen', async ({ page }) => {
+  const today = await page.evaluate(() =>
+    new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+  );
+  const restoreMessage = `Möchtest du die Fahrt von A nach B am ${today} wiederherstellen?`;
   await add(page, 'A', 'B');
+  const edit = () => page.getByRole('link', { name: /Bearbeiten/ }).click();
   const remove = async () => {
-    await page.getByRole('link', { name: /Bearbeiten/ }).click();
-    await page.getByRole('button', { name: 'Fahrt löschen' }).click();
-    await expect(page.getByRole('article')).toHaveCount(0);
+    await edit();
+    await deleteTrip(page, () => expect(page.getByRole('article')).toHaveCount(0));
   };
-  await remove();
-  await page.getByRole('button', { name: 'Rückgängig' }).click();
+
+  // Dismissing keeps the trip and the unsaved input in the open form.
+  await edit();
+  await page.getByLabel(/Kommentar/).fill('ungespeichert');
+  await clickWithDialog(page, page.getByRole('button', { name: 'Fahrt löschen' }), DELETE_MESSAGE, false, async () => {
+    await expect(page.getByLabel(/Kommentar/)).toHaveValue('ungespeichert');
+    await expect(page).toHaveURL(/\/trips\/.+/);
+  });
+  // The form is dirty, so leaving asks for confirmation (discard the input).
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('link', { name: 'Fahrten' }).click();
   await expect(page.getByRole('article')).toHaveCount(1);
+
+  await remove();
+  // Undo needs no confirmation.
+  await clickWithDialog(page, page.getByRole('button', { name: 'Rückgängig' }), null, true, () =>
+    expect(page.getByRole('article')).toHaveCount(1),
+  );
   await remove();
   await navLink(page, /^Einstellungen/).click();
-  await page.getByRole('button', { name: /Wiederherstellen/ }).click();
-  await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
+
+  // Dismissing keeps the trip in the deleted list.
+  await clickWithDialog(page, page.getByRole('button', { name: /Wiederherstellen/ }), restoreMessage, false, async () => {
+    await expect(page.getByRole('button', { name: 'Wiederherstellen: A nach B' })).toBeVisible();
+    await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toHaveCount(0);
+  });
+
+  await restoreTrip(page, restoreMessage, () => noDeletedTrips(page));
+  await page.goto('/trips');
+  await expect(page.getByRole('article')).toHaveCount(1);
 });
 
 test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rückfahrt bleiben', async ({ page }) => {
@@ -93,8 +160,7 @@ test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rück
   await add(page, 'A', 'B');
   await add(page, 'C', 'D');
   await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
-  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
-  await expect(page.getByRole('article')).toHaveCount(1);
+  await deleteTrip(page, () => expect(page.getByRole('article')).toHaveCount(1));
 
   await page.clock.setFixedTime(now);
   await page.goto('/trips');
@@ -108,8 +174,7 @@ test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rück
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.goto('/settings');
-  await page.getByRole('button', { name: /Wiederherstellen/ }).click();
-  await expect(page.getByText('Es gibt keine gelöschten Fahrten.')).toBeVisible();
+  await restoreTrip(page, /^Möchtest du die Fahrt von C nach D am \d{2}\.\d{2}\.\d{4} wiederherstellen\?$/, () => noDeletedTrips(page));
   await page.goto('/trips');
   await expect(page.getByRole('article')).toHaveCount(2);
 });
@@ -146,11 +211,12 @@ test('Bearbeitungssperre: lässt sich in den Einstellungen aus- und wieder einsc
 
   await page.reload();
   await page.getByRole('link', { name: 'Bearbeiten: A nach Neu' }).click();
-  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
-  await expect(page.getByRole('article')).toHaveCount(0);
+  await deleteTrip(page, () => expect(page.getByRole('article')).toHaveCount(0));
 
   await page.goto('/settings');
-  await page.getByRole('button', { name: /Wiederherstellen/ }).click();
+  await restoreTrip(page, /^Möchtest du die Fahrt von A nach Neu am \d{2}\.\d{2}\.\d{4} wiederherstellen\?$/, () =>
+    expect(page.getByText('Fahrt wiederhergestellt')).toBeVisible(),
+  );
   await page.reload();
   await expect(lockCheckbox(page)).not.toBeChecked();
   await page.goto('/trips');
@@ -333,8 +399,11 @@ test('Zwei Geräte: Konflikt, beide Versionen bleiben, Auflösung kommt an', asy
   await expect(pb.getByText('2,00')).toBeVisible();
   const axe = await new AxeBuilder({ page: pb }).analyze();
   expect(axe.violations).toEqual([]);
-  await pb.getByRole('listitem').filter({ hasText: '2,00' }).getByRole('button').click();
-  await synced(pb);
+  // Choosing a version needs no confirmation.
+  await clickWithDialog(pb, pb.getByRole('listitem').filter({ hasText: '2,00' }).getByRole('button'), null, true, async () => {
+    await expect(pb.getByText('Version übernommen', { exact: true })).toBeVisible();
+    await synced(pb);
+  });
   await syncButton(pa).click();
   await expect(pa.getByText('2,00')).toBeVisible();
   await expect(pa.getByText('Mehrere Versionen', { exact: true })).toHaveCount(0);
@@ -429,8 +498,10 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
   await page.getByRole('button', { name: 'Änderung speichern' }).click();
   await add(page, 'C', 'D');
   await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
-  await page.getByRole('button', { name: 'Fahrt löschen' }).click();
-  await synced(page);
+  await deleteTrip(page, async () => {
+    await expect(page.getByText('Fahrt gelöscht', { exact: true })).toBeVisible();
+    await synced(page);
+  });
   await page.goto('/settings');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /exportieren/ }).click()]);
   const file = join(server.dir, 'export.json');
