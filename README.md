@@ -42,7 +42,7 @@ Unter „Synchronisation“ lässt sich eine JSON-Datei im Format des Exports im
 - Der Import ergänzt nur. Vorhandenes wird nie geändert oder gelöscht, bekannte identische Revisionen werden übersprungen. Dieselbe Datei kann also beliebig oft importiert werden.
 - Alles oder nichts: Ein Fehler in der Datei lehnt sie komplett ab.
 - `synced` und `rejected` aus der Datei werden ignoriert, neue Revisionen gelten immer als noch nicht synchronisiert.
-- Fahrten sind 30 Tage nach `createdAt` schreibgeschützt. Alt datierte Importe lassen sich also sofort nicht mehr bearbeiten, es sei denn, die Bearbeitungssperre ist in den Einstellungen ausgeschaltet (gilt pro Gerät).
+- Fahrten sind 12 Stunden nach `createdAt` schreibgeschützt. Alt datierte Importe lassen sich also sofort nicht mehr bearbeiten, es sei denn, die Bearbeitungssperre ist in den Einstellungen ausgeschaltet (gilt pro Gerät).
 
 ## Entwicklung
 

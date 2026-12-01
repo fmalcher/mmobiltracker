@@ -32,7 +32,7 @@ npm run e2e -- -g "Autocomplete"      # single e2e test
 - Timestamps never decide which data survives.
 - Unknown fields are carried along by client and server. Trips with a newer `schemaVersion` are read-only in the app and only checked structurally by the server.
 - Once released, a new field means: raise `SCHEMA_VERSION`, keep accepting and reading older revisions. Dexie and SQLite migrations are additive only.
-- Trips can be edited and deleted for 30 days after they were first recorded (`trip-lock.ts`). Only the UI enforces this, never the server or sync. The user can turn it off in the settings (`edit-lock.ts`): stored per device in `localStorage`, on by default, never synced. Resolving conflicts and restoring stay possible.
+- Trips can be edited and deleted for 12 hours after they were first recorded (`trip-lock.ts`). Only the UI enforces this, never the server or sync. The user can turn it off in the settings (`edit-lock.ts`): stored per device in `localStorage`, on by default, never synced. Resolving conflicts and restoring stay possible.
 - Importing a dump (`trip-dump.ts`) only adds, in one transaction, and never takes `synced` or `rejected` from the file: new revisions are always unsynced. Known identical revisions are skipped, a known id with other content or a parent cycle rejects the whole file.
 - Prices are integer cents, dates are local `YYYY-MM-DD` strings. Stops, cities and favorites are derived from trips.
 

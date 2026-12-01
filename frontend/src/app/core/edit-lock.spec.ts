@@ -8,7 +8,7 @@ const content = { from: stop, to: stop, date: '2026-10-01', priceCents: null, co
 const tripRecordedAt = (createdAt: string) =>
   buildTrips([createRevision('t', content, { id: 'r1', createdAt })])[0]!;
 
-const old = () => tripRecordedAt(new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString());
+const old = () => tripRecordedAt(new Date(Date.now() - 13 * 60 * 60 * 1000).toISOString());
 const recent = () => tripRecordedAt(new Date(Date.now() - 60 * 1000).toISOString());
 
 function create(): EditLock {

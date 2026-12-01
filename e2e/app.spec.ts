@@ -153,25 +153,35 @@ test('Löschen, Rückgängig, Wiederherstellen', async ({ page }) => {
   await expect(page.getByRole('article')).toHaveCount(1);
 });
 
-test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rückfahrt bleiben', async ({ page }) => {
+const HOUR = 60 * 60 * 1000;
+const LOCKED_HEADING = 'Bearbeiten nicht möglich';
+const lockedPageAxe = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+test('Nach 12 Stunden ist eine Fahrt gesperrt, Wiederherstellen bleibt', async ({ page }) => {
   const now = Date.now();
-  const day = 24 * 60 * 60 * 1000;
-  await page.clock.setFixedTime(now - 31 * day);
+  await page.clock.setFixedTime(now - 13 * HOUR);
   await add(page, 'A', 'B');
+  await page.getByRole('link', { name: 'Bearbeiten: A nach B' }).click();
+  const tripUrl = page.url();
+  await page.goto('/trips');
   await add(page, 'C', 'D');
   await page.getByRole('link', { name: 'Bearbeiten: C nach D' }).click();
   await deleteTrip(page, () => expect(page.getByRole('article')).toHaveCount(1));
 
   await page.clock.setFixedTime(now);
   await page.goto('/trips');
-  await expect(page.getByRole('link', { name: /Rückfahrt erfassen/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Bearbeiten/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
-  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeFocused();
-  await expect(page.getByText('A, Leipzig')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Bearbeiten|Rückfahrt|Ansehen|Version/ })).toHaveCount(0);
+
+  // Only reachable by the URL.
+  await page.goto(tripUrl);
+  await expect(page.getByRole('heading', { name: LOCKED_HEADING })).toBeVisible();
+  await expect(page.getByText(/vor mehr als 12 Stunden/)).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Einstellungen' })).toBeVisible();
+  await expect(page.getByText('A, Leipzig')).toHaveCount(0);
   await expect(page.locator('form')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Fahrt löschen' })).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await lockedPageAxe(page);
 
   await page.goto('/settings');
   await restoreTrip(page, /^Möchtest du die Fahrt von C nach D am \d{2}\.\d{2}\.\d{4} wiederherstellen\?$/, () => noDeletedTrips(page));
@@ -179,14 +189,34 @@ test('Nach 30 Tagen ist eine Fahrt schreibgeschützt, Wiederherstellen und Rück
   await expect(page.getByRole('article')).toHaveCount(2);
 });
 
+test('Sperre greift zwischen Anzeigen und Klick, ein offenes Formular bleibt benutzbar', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await add(page, 'A', 'B');
+  await page.goto('/trips');
+  const link = page.getByRole('link', { name: 'Bearbeiten: A nach B' });
+  await expect(link).toBeVisible();
+  await page.clock.setFixedTime(now + 13 * HOUR);
+  await link.click();
+  await expect(page.getByRole('heading', { name: LOCKED_HEADING })).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+
+  await page.clock.setFixedTime(now);
+  await page.goto('/trips');
+  await page.getByRole('link', { name: 'Bearbeiten: A nach B' }).click();
+  await page.clock.setFixedTime(now + 13 * HOUR);
+  await fill(page, 'A', 'Neu');
+  await page.getByRole('button', { name: 'Änderung speichern' }).click();
+  await expect(page.getByRole('article')).toContainText('Neu');
+});
+
 const LOCK_LABEL = 'Bearbeitungssperre für alte Fahrten';
-const day = 24 * 60 * 60 * 1000;
 const lockCheckbox = (page: Page) => page.getByRole('checkbox', { name: LOCK_LABEL });
 
 /** Records an old trip and returns to the present. */
 async function addOld(page: Page, from: string, to: string) {
   const now = Date.now();
-  await page.clock.setFixedTime(now - 31 * day);
+  await page.clock.setFixedTime(now - 13 * HOUR);
   await add(page, from, to);
   await page.clock.setFixedTime(now);
   await page.goto('/trips');
@@ -194,11 +224,10 @@ async function addOld(page: Page, from: string, to: string) {
 
 test('Bearbeitungssperre: lässt sich in den Einstellungen aus- und wieder einschalten', async ({ page }) => {
   await addOld(page, 'A', 'B');
-  await expect(page.getByRole('link', { name: 'Bearbeiten: A nach B' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
-  await expect(page.locator('form')).toHaveCount(0);
-  await page.getByRole('main').getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page.getByRole('link', { name: /Bearbeiten|Rückfahrt/ })).toHaveCount(0);
+  await navLink(page, /^Einstellungen/).click();
   await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByText(/vor mehr als 12 Stunden/)).toBeVisible();
   await expect(lockCheckbox(page)).toBeChecked();
   await lockCheckbox(page).uncheck();
   await expect(lockCheckbox(page)).not.toBeChecked();
@@ -225,16 +254,13 @@ test('Bearbeitungssperre: lässt sich in den Einstellungen aus- und wieder einsc
   await page.goto('/settings');
   await lockCheckbox(page).check();
   await page.goto('/trips');
-  await expect(page.getByRole('link', { name: 'Ansehen: A nach Neu' })).toBeVisible();
-  await page.getByRole('link', { name: 'Ansehen: A nach Neu' }).click();
-  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeVisible();
-  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('article')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bearbeiten|Rückfahrt/ })).toHaveCount(0);
 });
 
 test('Bearbeitungssperre: Barrierefreiheit und Touch-Ziel', async ({ page }) => {
   await addOld(page, 'A', 'B');
-  await page.getByRole('link', { name: 'Ansehen: A nach B' }).click();
-  await expect(page.getByRole('heading', { name: 'Fahrt ansehen' })).toBeFocused();
+  await expect(page.getByRole('article')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto('/settings');
   await expect(lockCheckbox(page)).toBeVisible();
@@ -532,6 +558,24 @@ test('Import: Export von Gerät A landet auf Gerät B und über den Sync auf dem
   await expect(confirmImport(pb)).toHaveCount(0);
   expect(await server.revisions()).toHaveLength(4);
   await b.close();
+});
+
+test('Fahrt einer neueren App-Version: keine Aktionen, Hinweis auf das Update', async ({ page }) => {
+  const dump = JSON.parse(dumpOf(1)) as { revisions: { data: { schemaVersion: number } }[] };
+  dump.revisions[0]!.data.schemaVersion = 999;
+  await page.goto('/settings');
+  await chooseFile(page, 'neu.json', JSON.stringify(dump));
+  await confirmImport(page).click();
+  await expect(page.getByText('1 Revision importiert')).toBeVisible();
+  await page.goto('/trips');
+  await expect(page.getByRole('article')).toContainText('App-Update nötig');
+  await expect(page.getByRole('link', { name: /Bearbeiten|Rückfahrt|Version|Ansehen/ })).toHaveCount(0);
+  await page.goto(`/trips/${uuid(1000)}`);
+  await expect(page.getByRole('heading', { name: LOCKED_HEADING })).toBeVisible();
+  await expect(page.getByText(/Aktualisiere die App/)).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fahrt löschen' })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('Import: kaputte Datei importiert nichts, Abbrechen auch nicht', async ({ page }) => {

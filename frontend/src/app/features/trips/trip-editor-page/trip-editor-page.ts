@@ -17,14 +17,13 @@ import {
 import { EditLock } from '../../../core/edit-lock';
 import { Notifier } from '../../../core/notifier';
 import { DEFAULT_CITY } from '../../../core/trip-queries';
-import { EDIT_DAYS } from '../../../core/trip-lock';
+import { EDIT_HOURS } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { TripConflict } from '../trip-conflict/trip-conflict';
-import { TripDetails } from '../trip-details/trip-details';
 import { TripForm } from '../trip-form/trip-form';
 
 @Component({
-  imports: [RouterLink, TripConflict, TripDetails, TripForm],
+  imports: [RouterLink, TripConflict, TripForm],
   selector: 'app-trip-editor-page',
   styleUrl: './trip-editor-page.scss',
   templateUrl: './trip-editor-page.html',
@@ -54,7 +53,7 @@ export class TripEditorPage {
     const trip = this.trip();
     return trip !== undefined && untracked(() => this.#editLock.applies(trip));
   });
-  protected readonly editDays = EDIT_DAYS;
+  protected readonly editHours = EDIT_HOURS;
 
   protected readonly draft = linkedSignal<TripContent>(() => {
     const returnOf = this.returnOf();

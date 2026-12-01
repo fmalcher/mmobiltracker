@@ -26,7 +26,7 @@
       <ul class="grid gap-3">
         @for (trip of group.trips; track trip.tripId) {
           <li class="card">
-            <article class="p-4 pb-2">
+            <article class="p-4" [class.pb-2]="canOpen(trip)">
               <p class="mb-2 flex flex-wrap justify-between gap-x-4 text-sm text-muted">
                 <time [attr.datetime]="trip.current.date">{{
                   trip.current.date | date: 'EE, dd.MM.yyyy'
@@ -52,38 +52,45 @@
               @if (trip.current.comment) {
                 <p class="mt-2 whitespace-pre-line">{{ trip.current.comment }}</p>
               }
+              @if (trip.readOnly) {
+                <p class="badge badge--warn">App-Update nötig</p>
+              }
               @if (trip.conflict) {
                 <p class="badge badge--warn">Mehrere Versionen</p>
               } @else if (store.unsyncedTripIds().has(trip.tripId)) {
                 <p class="badge">Noch nicht synchronisiert</p>
               }
-              <div class="-mx-2 mt-2 flex flex-wrap justify-between">
-                <a
-                  class="btn px-2! text-brand"
-                  [routerLink]="['/trips', trip.tripId]"
-                  [aria-label]="
-                    openLabel(trip) +
-                    ': ' +
-                    trip.current.from.name +
-                    ' nach ' +
-                    trip.current.to.name
-                  "
-                  >{{ openLabel(trip) }}</a
-                >
-                <a
-                  class="btn px-2! text-brand"
-                  routerLink="/trips/new"
-                  [queryParams]="{ returnOf: trip.tripId }"
-                  [aria-label]="
-                    'Rückfahrt erfassen: ' +
-                    trip.current.to.name +
-                    ' nach ' +
-                    trip.current.from.name
-                  "
-                >
-                  <span aria-hidden="true">⇄</span> Rückfahrt erfassen
-                </a>
-              </div>
+              @if (canOpen(trip)) {
+                <div class="-mx-2 mt-2 flex flex-wrap justify-between">
+                  <a
+                    class="btn px-2! text-brand"
+                    [routerLink]="['/trips', trip.tripId]"
+                    [aria-label]="
+                      openLabel(trip) +
+                      ': ' +
+                      trip.current.from.name +
+                      ' nach ' +
+                      trip.current.to.name
+                    "
+                    >{{ openLabel(trip) }}</a
+                  >
+                  @if (canEdit(trip)) {
+                    <a
+                      class="btn px-2! text-brand"
+                      routerLink="/trips/new"
+                      [queryParams]="{ returnOf: trip.tripId }"
+                      [aria-label]="
+                        'Rückfahrt erfassen: ' +
+                        trip.current.to.name +
+                        ' nach ' +
+                        trip.current.from.name
+                      "
+                    >
+                      <span aria-hidden="true">⇄</span> Rückfahrt erfassen
+                    </a>
+                  }
+                </div>
+              }
             </article>
           </li>
         }

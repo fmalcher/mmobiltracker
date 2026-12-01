@@ -4,7 +4,7 @@ import { toLocalIsoDate, type TripState } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
 import { Notifier } from '../../../core/notifier';
 import { serializeDump } from '../../../core/trip-dump';
-import { EDIT_DAYS } from '../../../core/trip-lock';
+import { EDIT_HOURS } from '../../../core/trip-lock';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../../sync/sync-button/sync-button';
 import { TripImport } from '../trip-import/trip-import';
@@ -18,7 +18,7 @@ import { TripImport } from '../trip-import/trip-import';
 export class SettingsPage {
   protected readonly store = inject(TripStore);
   protected readonly editLock = inject(EditLock);
-  protected readonly editDays = EDIT_DAYS;
+  protected readonly editHours = EDIT_HOURS;
   readonly #notifier = inject(Notifier);
   readonly #document = inject(DOCUMENT);
   readonly #locale = inject(LOCALE_ID);

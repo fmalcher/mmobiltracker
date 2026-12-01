@@ -4,6 +4,7 @@ import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { createRevision, type TripContent } from '@mmobiltracker/shared';
+import { EditLock } from '../../../core/edit-lock';
 import { TRIP_DB, TripDb } from '../../../core/trip-db';
 import { TripStore } from '../../../core/trip-store';
 import { TripListPage } from './trip-list-page';
@@ -31,11 +32,30 @@ const trip = (date: string, deleted = false) => {
   };
 };
 
+const HOUR = 60 * 60 * 1000;
+
+/** A trip first recorded `hoursAgo` hours ago; `price` tells several trips apart. */
+const tripAt = (hoursAgo: number, tripId: string, price: number | null = null) => {
+  const n = ++revisionCounter;
+  return createRevision(
+    tripId,
+    {
+      from: { name: 'HTWK', city: 'Leipzig' },
+      to: { name: 'Augustusplatz', city: 'Leipzig' },
+      date: '2026-11-15',
+      priceCents: price,
+      comment: null,
+    },
+    { id: `rev-${n}`, createdAt: new Date(Date.now() - hoursAgo * HOUR).toISOString() },
+  );
+};
+
 describe('TripListPage', () => {
   let db: TripDb;
   let store: TripStore;
 
   beforeEach(async () => {
+    localStorage.clear();
     db = new TripDb(`trip-list-page-test-${++dbCounter}`);
     TestBed.configureTestingModule({
       providers: [
@@ -91,5 +111,65 @@ describe('TripListPage', () => {
 
     expect(host.querySelector('h2')?.textContent?.trim()).toBe('November 2026 (105 Fahrten)');
     expect(host.querySelectorAll('article')).toHaveLength(105);
+  });
+
+  describe('actions', () => {
+    const render = async (...revisions: ReturnType<typeof tripAt>[]) => {
+      await db.addFromServer(revisions);
+      await store.refresh();
+      const fixture = TestBed.createComponent(TripListPage);
+      await fixture.whenStable();
+      const host = fixture.nativeElement as HTMLElement;
+      return {
+        host,
+        links: Array.from(host.querySelectorAll('article a'), (a) => a.textContent?.trim()),
+      };
+    };
+
+    afterEach(() => localStorage.clear());
+
+    it('offers editing and a return trip for a trip within 12 hours', async () => {
+      const { links } = await render(tripAt(11, 'a'));
+      expect(links).toEqual(['Bearbeiten', '⇄ Rückfahrt erfassen']);
+    });
+
+    it('shows no actions at all for a locked trip', async () => {
+      const { host, links } = await render(tripAt(13, 'a'));
+      expect(links).toEqual([]);
+      expect(host.querySelectorAll('article')).toHaveLength(1);
+      expect(host.textContent).not.toContain('Ansehen');
+    });
+
+    it('offers only choosing a version for a locked trip in conflict', async () => {
+      const { links } = await render(tripAt(13, 'a', 100), tripAt(13, 'a', 200));
+      expect(links).toEqual(['Version auswählen']);
+    });
+
+    it('offers choosing a version and a return trip for an unlocked trip in conflict', async () => {
+      const { links } = await render(tripAt(1, 'a', 100), tripAt(1, 'a', 200));
+      expect(links).toEqual(['Version auswählen', '⇄ Rückfahrt erfassen']);
+    });
+
+    it('shows no actions but a badge for a trip of a newer app version', async () => {
+      const { host, links } = await render({ ...tripAt(1, 'a'), schemaVersion: 999 });
+      expect(links).toEqual([]);
+      expect(host.textContent).toContain('App-Update nötig');
+    });
+
+    it('shows no actions for a newer app version even in conflict', async () => {
+      const { host, links } = await render(
+        { ...tripAt(1, 'a', 100), schemaVersion: 999 },
+        tripAt(1, 'a', 200),
+      );
+      expect(links).toEqual([]);
+      expect(host.textContent).toContain('App-Update nötig');
+      expect(host.textContent).toContain('Mehrere Versionen');
+    });
+
+    it('offers editing and a return trip for an old trip while the edit lock is off', async () => {
+      TestBed.inject(EditLock).setEnabled(false);
+      const { links } = await render(tripAt(13, 'a'));
+      expect(links).toEqual(['Bearbeiten', '⇄ Rückfahrt erfassen']);
+    });
   });
 });

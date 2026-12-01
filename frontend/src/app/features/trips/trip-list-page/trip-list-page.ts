@@ -34,8 +34,16 @@ export class TripListPage {
   };
 
   protected openLabel(trip: TripState): string {
-    if (trip.conflict) return 'Version auswählen';
-    return this.#editLock.applies(trip) ? 'Ansehen' : 'Bearbeiten';
+    return trip.conflict ? 'Version auswählen' : 'Bearbeiten';
+  }
+
+  protected canEdit(trip: TripState): boolean {
+    return !trip.readOnly && !this.#editLock.applies(trip);
+  }
+
+  /** The edit lock does not apply to resolving conflicts. */
+  protected canOpen(trip: TripState): boolean {
+    return this.canEdit(trip) || (trip.conflict && !trip.readOnly);
   }
 
   protected showMore(): void {

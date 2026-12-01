@@ -11,7 +11,7 @@
     <app-trip-form submitLabel="Fahrt speichern" [initial]="draft()" [save]="create" />
   } @else if (trip(); as trip) {
     @if (trip.readOnly || !trip.readable) {
-      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt ansehen</h1>
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Bearbeiten nicht möglich</h1>
       <p class="card p-4">
         Diese Fahrt wurde mit einer neueren Version der App gespeichert. Aktualisiere die App, um
         sie zu bearbeiten.
@@ -20,13 +20,12 @@
       <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Version auswählen</h1>
       <app-trip-conflict [versions]="trip.versions" (chosen)="choose($event)" />
     } @else if (locked()) {
-      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt ansehen</h1>
+      <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Bearbeiten nicht möglich</h1>
       <p class="mb-4">
-        Du hast diese Fahrt vor mehr als {{ editDays }} Tagen erfasst. Deshalb ist sie gegen
+        Du hast diese Fahrt vor mehr als {{ editHours }} Stunden erfasst. Deshalb ist sie gegen
         versehentliche Änderungen gesperrt. Du kannst die Bearbeitungssperre in den
         <a routerLink="/settings" class="text-brand underline">Einstellungen</a> ausschalten.
       </p>
-      <app-trip-details class="card block p-4" [revision]="trip.current" />
     } @else {
       <h1 tabindex="-1" class="mb-4 text-2xl font-bold">Fahrt bearbeiten</h1>
       <app-trip-form submitLabel="Änderung speichern" [initial]="trip.current" [save]="edit" />
