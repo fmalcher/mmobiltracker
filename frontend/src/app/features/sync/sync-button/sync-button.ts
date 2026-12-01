@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { SyncEngine } from '../../../core/sync-engine';
 import { TripStore } from '../../../core/trip-store';
 
@@ -7,9 +7,13 @@ import { TripStore } from '../../../core/trip-store';
   imports: [DatePipe],
   selector: 'app-sync-button',
   styleUrl: './sync-button.scss',
+  host: { '[class.compact]': 'compact()' },
   templateUrl: './sync-button.html',
 })
 export class SyncButton {
+  /** One row with an icon button, for the page header. */
+  readonly compact = input(false, { transform: booleanAttribute });
+
   protected readonly engine = inject(SyncEngine);
   protected readonly store = inject(TripStore);
 

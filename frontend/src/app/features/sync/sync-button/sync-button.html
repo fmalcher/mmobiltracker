@@ -1,6 +1,6 @@
 <button
   type="button"
-  class="btn w-full"
+  class="btn sync"
   [class.btn--primary]="highlighted()"
   [class.btn--soft]="!highlighted()"
   [aria-busy]="engine.syncing()"
@@ -20,9 +20,12 @@
   >
     <path d="M20 11a8 8 0 0 0-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14.3 4L21 14m0 6v-6h-6" />
   </svg>
-  {{ label() }}
+  <span [class.sr-only]="compact()">{{ label() }}</span>
+  @if (compact() && open() > 0) {
+    <span aria-hidden="true">{{ open() }}</span>
+  }
 </button>
-<div class="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
+<div class="state">
   <p role="status">{{ message() }}</p>
   <p class="details">
     @if (engine.lastSuccess(); as time) {

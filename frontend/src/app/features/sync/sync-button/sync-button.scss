@@ -2,10 +2,56 @@
   display: block;
 }
 
+.sync {
+  position: relative; // Keeps the visually hidden text inside.
+  width: 100%;
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .details {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
+}
+
+:host(.compact) {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.75rem;
+
+  .sync {
+    flex: none;
+    width: auto;
+    min-width: 2.75rem;
+    padding: 0 0.75rem;
+    // Full touch height, but the visible pill is lower than that.
+    border-block: 0.3125rem solid transparent;
+    border-radius: 1.125rem;
+    background-clip: padding-box;
+  }
+
+  .state {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: right;
+  }
+
+  .details {
+    min-height: 0;
+  }
 }
 
 .spin {

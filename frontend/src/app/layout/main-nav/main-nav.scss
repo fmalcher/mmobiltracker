@@ -10,7 +10,7 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 36rem;
   // The border belongs to the height that the pages keep free.
   height: calc(var(--nav-height) - 1px);
@@ -62,5 +62,14 @@
 
   &--active &__icon {
     background: var(--soft);
+  }
+
+  &--create {
+    color: var(--brand);
+  }
+
+  &--create &__icon {
+    background: var(--brand);
+    color: var(--on-brand);
   }
 }

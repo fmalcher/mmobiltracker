@@ -7,41 +7,24 @@
   background: var(--page);
 }
 
-.bottom {
-  position: fixed;
-  z-index: 10;
-  inset-inline: 0;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
-  padding: 1.5rem 1rem 0.75rem;
-  background: linear-gradient(transparent, var(--page) 40%);
-
-  &__new {
-    display: flex;
-    max-width: 34rem;
-    min-height: 3.5rem;
-    margin-inline: auto;
-    font-size: 1.125rem;
-  }
-}
-
 // Start and destination joined by a line, like on a network map.
 .route {
-  font-size: 1.125rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1.5rem;
+  line-height: 1.125rem;
 
   &__stop {
     position: relative;
     display: block;
-    padding: 0.125rem 0 0.125rem 1.75rem;
+    padding: 0.0625rem 0 0.0625rem 1.5rem;
 
     &::before {
       content: '';
       position: absolute;
-      top: 0.5rem;
+      top: 0.25rem;
       left: 0.125rem;
-      width: 0.875rem;
-      height: 0.875rem;
+      width: 0.75rem;
+      height: 0.75rem;
       border: 3px solid var(--brand);
       border-radius: 50%;
     }
@@ -49,9 +32,9 @@
     &:first-child::after {
       content: '';
       position: absolute;
-      top: 1.375rem;
-      bottom: -0.5rem;
-      left: 0.4375rem;
+      top: 1rem;
+      bottom: -0.25rem;
+      left: 0.40625rem;
       width: 3px;
       background: var(--brand);
     }
@@ -63,23 +46,48 @@
 
   &__city {
     color: var(--muted);
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     font-weight: 400;
   }
 }
 
 .badge {
   display: inline-block;
-  margin-top: 0.5rem;
-  padding: 0.125rem 0.625rem;
+  margin-top: 0.25rem;
+  padding: 0 0.5rem;
   border-radius: 999px;
   background: var(--soft);
   color: var(--on-soft);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
 
   &--warn {
     background: var(--warn);
     color: var(--on-warn);
+  }
+}
+
+// Wide screens have room for larger text, same breakpoint as Tailwind's sm.
+@media (width >= 40rem) {
+  .route {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+
+    &__stop::before {
+      top: 0.4375rem;
+    }
+
+    &__stop:first-child::after {
+      top: 1.1875rem;
+      bottom: -0.4375rem;
+    }
+
+    &__city {
+      font-size: 0.875rem;
+    }
+  }
+
+  .badge {
+    font-size: 0.8125rem;
   }
 }

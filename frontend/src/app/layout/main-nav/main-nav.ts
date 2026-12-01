@@ -31,5 +31,10 @@ export class MainNav {
       label: 'Einstellungen',
       icon: 'M3 7h8M15 7h6M3 17h4M11 17h10M11 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
     },
+    {
+      path: '/trips/new',
+      label: 'Neue Fahrt',
+      icon: 'M12 5v14M5 12h14',
+    },
   ];
 }

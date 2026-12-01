@@ -2,15 +2,18 @@
 :root {
   // Space taken by the navigation bar, without the safe area below it.
   --nav-height: 0rem;
+  // Space taken by the save button of the trip editor, which has no navigation bar.
+  --action-height: 5rem;
 
   &:has(app-main-nav) {
     --nav-height: 4rem;
+    --action-height: 0rem;
   }
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-block: 5rem calc(7rem + var(--nav-height));
+  scroll-padding-block: 4.5rem calc(1rem + var(--action-height) + var(--nav-height));
 }
 
 body {
@@ -117,15 +120,34 @@ button {
 }
 
 .chip {
+  // The button keeps its touch height, the visible pill inside is lower.
+  position: relative;
+  z-index: 0;
   flex: none;
   min-height: 2.75rem;
-  padding: 0.25rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--soft);
+  padding: 0 0.75rem;
   color: var(--on-soft);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.4375rem 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--soft);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::before {
+      outline: 3px solid var(--brand);
+      outline-offset: 2px;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

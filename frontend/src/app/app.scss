@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 30;
   inset-inline: 0;
-  bottom: calc(5.5rem + var(--nav-height) + env(safe-area-inset-bottom));
+  bottom: calc(0.5rem + var(--action-height) + var(--nav-height) + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   padding-inline: 1rem;

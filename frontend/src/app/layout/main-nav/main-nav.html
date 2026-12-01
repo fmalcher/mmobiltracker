@@ -4,6 +4,7 @@
       <li>
         <a
           class="tab"
+          [class.tab--create]="item.path === '/trips/new'"
           routerLinkActive="tab--active"
           ariaCurrentWhenActive="page"
           [routerLink]="item.path"

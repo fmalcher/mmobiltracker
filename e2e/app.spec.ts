@@ -682,8 +682,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.screenshot({ path: `test-results/shots/${name}-${size}-${colorScheme}.png` });
         expect((await new AxeBuilder({ page }).analyze()).violations, name).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
+        // A checkbox is operated through its label row, which is its touch target.
         const small = await page.evaluate(() => [...document.querySelectorAll('a,button,input,textarea')]
-          .filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)));
+          .filter((e) => e.getClientRects().length && ((e as HTMLInputElement).type === 'checkbox' ? e.closest('label') ?? e : e).getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)));
         expect(small, name).toEqual([]);
       };
       await page.goto('/trips');
@@ -740,7 +741,7 @@ test('Komplett per Tastatur bedienbar', async ({ page, browserName }) => {
 
 test('Navigation: Seiten wechseln, aktive Seite ist markiert, im Formular ausgeblendet', async ({ page }) => {
   await page.goto('/trips');
-  await expect(nav(page).getByRole('link')).toHaveText(['Fahrten', 'Haltestellen', 'Einstellungen']);
+  await expect(nav(page).getByRole('link')).toHaveText(['Fahrten', 'Haltestellen', 'Einstellungen', 'Neue Fahrt']);
   for (const [name, path] of [['Haltestellen', 'stops'], ['Einstellungen', 'settings'], ['Fahrten', 'trips']] as const) {
     await navLink(page, name).click();
     await expect(page).toHaveURL(new RegExp(`/${path}$`));
@@ -769,26 +770,86 @@ test('Navigation: Zähler für offene Änderungen verschwindet nach dem Sync', a
   await expect(navLink(page, /^Einstellungen$/)).toBeVisible();
 });
 
-test('Navigation: verdeckt bei 360 px weder Inhalt noch „Neue Fahrt“ oder Hinweise', async ({ page }) => {
+test('Navigation: verdeckt bei 360 px weder Inhalt noch Hinweise', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const box = async (locator: Locator) => (await locator.boundingBox())!;
   for (let i = 0; i < 6; i++) await add(page, `Start ${i}`, `Ziel ${i}`);
   const bar = await box(page.locator('app-main-nav'));
   expect(bar.y + bar.height).toBeCloseTo(740, 0);
-  const create = await box(page.getByRole('link', { name: 'Neue Fahrt' }));
-  expect(create.y + create.height).toBeLessThanOrEqual(bar.y);
   const notice = await box(page.locator('.notice__box'));
-  expect(notice.y + notice.height).toBeLessThanOrEqual(create.y);
+  expect(notice.y + notice.height).toBeLessThanOrEqual(bar.y);
   // The labels must fit next to each other.
   expect(await nav(page).getByRole('link').evaluateAll((links) => links.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
+  expect(await nav(page).getByRole('link').count()).toBe(4);
 
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   const article = await box(page.getByRole('article').last());
-  expect(article.y + article.height).toBeLessThanOrEqual(create.y);
+  expect(article.y + article.height).toBeLessThanOrEqual(notice.y);
 
   await navLink(page, /^Einstellungen/).click();
   await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeFocused();
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   const last = await box(page.getByText('Es gibt keine gelöschten Fahrten.'));
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+});
+
+test('Navigation: „Neue Fahrt“ ist von Haltestellen und Einstellungen aus erreichbar', async ({ page }) => {
+  for (const name of ['Haltestellen', 'Einstellungen']) {
+    await page.goto('/trips');
+    await navLink(page, name).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused();
+    await navLink(page, 'Neue Fahrt').click();
+    await expect(page).toHaveURL(/\/trips\/new$/);
+    await expect(page.getByRole('heading', { name: 'Neue Fahrt', level: 1 })).toBeFocused();
+  }
+});
+
+test('Kompakter Sync-Button: Name und Zähler, niedrige Kopfzeile bei 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('**/api/**', (route) => route.abort());
+  await add(page, 'A', 'B');
+  await add(page, 'C', 'D');
+  await page.goto('/trips');
+  const button = page.getByRole('button', { name: 'Synchronisieren (2 offen)' });
+  await expect(button).toBeVisible();
+  await expect(button).toContainText('2');
+  const header = await page.locator('header.top').boundingBox();
+  expect(header!.height).toBeLessThanOrEqual(70);
+  const size = await button.boundingBox();
+  expect(size!.height).toBeGreaterThanOrEqual(44);
+  expect(size!.width).toBeGreaterThanOrEqual(44);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.unroute('**/api/**');
+  await button.click();
+  await synced(page);
+  await expect(page.getByRole('button', { name: 'Synchronisieren', exact: true })).toBeVisible();
+  const synced360 = await page.locator('header.top').boundingBox();
+  expect(synced360!.height).toBeLessThanOrEqual(50);
+});
+
+test('Einstellungen: Sync-Button zeigt weiter seinen Text', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(syncButton(page)).toHaveText(/Synchronisieren/);
+  expect((await syncButton(page).boundingBox())!.width).toBeGreaterThan(250);
+});
+
+test('Bearbeitungssperre: Tippen auf die Zeile schaltet um', async ({ page }) => {
+  await page.goto('/settings');
+  const row = page.locator('label', { hasText: LOCK_LABEL });
+  await expect(lockCheckbox(page)).toBeChecked();
+  await row.tap();
+  await expect(lockCheckbox(page)).not.toBeChecked();
+  await row.tap();
+  await expect(lockCheckbox(page)).toBeChecked();
+});
+
+test('Favoriten-Chips behalten bei 360 px die Touch-Höhe', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await add(page, 'Marktplatz', 'Südplatz');
+  await navLink(page, 'Neue Fahrt').click();
+  await expect(page.getByRole('heading', { name: 'Neue Fahrt', level: 1 })).toBeFocused();
+  const chip = page.getByRole('group', { name: 'Start', exact: true }).getByRole('button', { name: 'Marktplatz' });
+  await expect(chip).toBeVisible();
+  expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });

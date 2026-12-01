@@ -32,8 +32,15 @@ describe('MainNav', () => {
       '/trips',
       '/stops',
       '/settings',
+      '/trips/new',
     ]);
     expect(badges).toEqual([]);
+  });
+
+  it('has the create link last, so the settings keep their place', async () => {
+    const { links } = await render(0, 0);
+    expect(links.at(-1)?.textContent).toContain('Neue Fahrt');
+    expect(links[2]?.textContent).toContain('Einstellungen');
   });
 
   it('counts pending and rejected changes at the settings', async () => {
