@@ -13,7 +13,7 @@ import { liveQuery } from 'dexie';
 import { Subject } from 'rxjs';
 import { selectNewRevisions, type ImportResult } from './trip-dump';
 import { TRIP_DB, type StoredRevision } from './trip-db';
-import { collectCities, collectStops, sortTrips } from './trip-queries';
+import { collectCities, groupStopsByCity, collectStops, sortTrips } from './trip-queries';
 
 @Service()
 export class TripStore {
@@ -31,6 +31,7 @@ export class TripStore {
   readonly conflictCount = computed(() => this.#all().filter((trip) => trip.conflict).length);
 
   readonly stops = computed(() => collectStops(this.trips()));
+  readonly stopsByCity = computed(() => groupStopsByCity(this.trips()));
   readonly cities = computed(() => collectCities(this.trips()));
 
   readonly pendingCount = computed(

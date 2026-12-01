@@ -513,6 +513,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await check('autocomplete');
       await page.goto('/sync');
       await check('sync');
+      await page.getByRole('link', { name: 'Alle Haltestellen anzeigen' }).click();
+      await expect(page.getByRole('heading', { name: 'Haltestellen', level: 1 })).toBeFocused();
+      await expect(page.getByRole('heading', { name: 'Leipzig (5 Haltestellen)' })).toBeVisible();
+      await expect(page.getByRole('listitem').filter({ hasText: 'HTWK' })).toContainText('2 Mal');
+      await check('stops');
     });
   }
 }

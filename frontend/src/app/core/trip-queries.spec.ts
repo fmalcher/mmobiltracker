@@ -1,5 +1,12 @@
 import { buildTrips, createRevision, type TripContent } from '@mmobiltracker/shared';
-import { collectCities, collectStops, groupByMonth, sortTrips, suggestStops } from './trip-queries';
+import {
+  collectCities,
+  groupStopsByCity,
+  collectStops,
+  groupByMonth,
+  sortTrips,
+  suggestStops,
+} from './trip-queries';
 
 let n = 0;
 const trip = (from: string, to: string, date = '2026-11-01', city = 'Leipzig') => {
@@ -31,6 +38,37 @@ describe('trip queries', () => {
     const trips = buildTrips([trip('Hbf', 'Markt'), trip('Hbf', 'Markt', '2026-11-02', 'Halle')]);
     expect(collectStops(trips)).toHaveLength(4);
     expect(collectCities(trips)).toEqual(expect.arrayContaining(['Leipzig', 'Halle']));
+  });
+  it('lists all stops as recorded, sorted by city and name', () => {
+    const trips = buildTrips([
+      trip('Südplatz', 'HTWK'),
+      trip('htwk', 'Südplatz'),
+      trip('Südplatz ', 'Ostplatz'),
+      trip('Markt', 'Zoo', '2026-11-01', 'Halle'),
+    ]);
+    const groups = groupStopsByCity(trips).map(({ city, stops }) => ({
+      city,
+      stops: stops.map(({ name, count }) => [name, count]),
+    }));
+    expect(groups).toEqual([
+      {
+        city: 'Halle',
+        stops: [
+          ['Markt', 1],
+          ['Zoo', 1],
+        ],
+      },
+      {
+        city: 'Leipzig',
+        stops: [
+          ['htwk', 1],
+          ['HTWK', 1],
+          ['Ostplatz', 1],
+          ['Südplatz', 2],
+          ['Südplatz ', 1],
+        ],
+      },
+    ]);
   });
   it('offers Leipzig without any trips', () => expect(collectCities([])).toEqual(['Leipzig']));
   it('finds stops regardless of case and umlauts, start of name first', () => {

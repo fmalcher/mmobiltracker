@@ -9,6 +9,15 @@ export interface RankedStop extends Stop {
   lastUsed: string;
 }
 
+export interface CountedStop extends Stop {
+  count: number;
+}
+
+export interface CityGroup {
+  city: string;
+  stops: CountedStop[];
+}
+
 export interface Suggestion {
   label: string;
   detail?: string;
@@ -75,6 +84,30 @@ export function collectStops(trips: readonly TripState[]): RankedStop[] {
       a.name.localeCompare(b.name, 'de') ||
       a.city.localeCompare(b.city, 'de'),
   );
+}
+
+/**
+ * All stops exactly as recorded, by city and name. Unlike `collectStops` this keeps
+ * differences in case or whitespace apart, because it exists to find them.
+ */
+export function groupStopsByCity(trips: readonly TripState[]): CityGroup[] {
+  const cities = new Map<string, Map<string, CountedStop>>();
+  for (const { current, readable } of trips) {
+    if (!readable) continue;
+    for (const { name, city } of [current.from, current.to]) {
+      const stops = cities.get(city) ?? new Map<string, CountedStop>();
+      cities.set(city, stops);
+      const known = stops.get(name);
+      if (known) known.count++;
+      else stops.set(name, { name, city, count: 1 });
+    }
+  }
+  return [...cities]
+    .map(([city, stops]) => ({
+      city,
+      stops: [...stops.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
+    }))
+    .sort((a, b) => a.city.localeCompare(b.city, 'de'));
 }
 
 export function collectCities(trips: readonly TripState[]): string[] {

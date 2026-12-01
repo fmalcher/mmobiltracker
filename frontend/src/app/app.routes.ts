@@ -41,6 +41,12 @@ export const routes: Routes = [
         title: 'Synchronisation',
         loadComponent: () => import('./features/sync/sync-page/sync-page').then((m) => m.SyncPage),
       },
+      {
+        path: 'stops',
+        title: 'Haltestellen',
+        loadComponent: () =>
+          import('./features/stops/stop-list-page/stop-list-page').then((m) => m.StopListPage),
+      },
     ],
   },
   { path: '**', redirectTo: 'trips' },
