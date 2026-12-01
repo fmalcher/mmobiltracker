@@ -1,6 +1,8 @@
 import type { Stop, TripState } from '@mmobiltracker/shared';
 
 export const DEFAULT_CITY = 'Leipzig';
+/** Groups stops that belong to no particular city. */
+export const OTHER_CITY = 'Sonstige';
 export const FAVORITE_COUNT = 6;
 const SUGGESTION_COUNT = 6;
 

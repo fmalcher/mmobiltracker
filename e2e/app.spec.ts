@@ -333,6 +333,32 @@ test('Autocomplete: Freitext bleibt, Auswahl per Pfeiltaste und Tippen, Favorite
   await expect(stop(page, 'Start', 'Stadt')).toHaveValue('Leipzig');
 });
 
+test('Fahrtenliste: Städte stehen vor der Haltestelle, gleich groß, ohne Überlauf bei 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/trips/new');
+  await fill(page, 'Hauptbahnhof', 'Markt');
+  await stop(page, 'Start', 'Stadt').fill('Berlin');
+  await stop(page, 'Ziel', 'Stadt').fill('Berlin');
+  await page.getByRole('button', { name: 'Fahrt speichern' }).click();
+  await expect(page.getByText('Fahrt gespeichert')).toBeVisible();
+  await add(page, 'Hauptbahnhof', 'Markt');
+  await page.getByRole('button', { name: 'Hinweis schließen' }).click();
+
+  const stops = page.getByRole('article').first().locator('.route__stop');
+  await expect(stops.first()).toHaveText(/^\s*Von\s+Hauptbahnhof\s*$/);
+  const berlin = page.getByRole('article').nth(1).locator('.route__stop');
+  await expect(berlin.first()).toHaveText(/^\s*Von\s+Berlin\s+Hauptbahnhof\s*$/);
+  await expect(berlin.last()).toHaveText(/^\s*nach\s+Berlin\s+Markt\s*$/);
+  await expect(page.locator('.route__city')).toHaveCount(2);
+
+  const city = berlin.first().locator('.route__city');
+  const sizes = await Promise.all([city, berlin.first()].map((e) => e.evaluate((el) => getComputedStyle(el).fontSize)));
+  expect(sizes[0]).toBe(sizes[1]);
+  expect(await city.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('400');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test('Offline: Kaltstart, Anlegen, Browser beenden, später synchronisieren', async () => {
   test.setTimeout(120_000);
   const launch = () => webkit.launchPersistentContext(join(server.dir, `profile`), {

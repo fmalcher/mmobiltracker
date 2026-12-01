@@ -1,9 +1,9 @@
 import { CurrencyPipe, DatePipe, I18nPluralPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { TripState } from '@mmobiltracker/shared';
+import type { Stop, TripState } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
-import { DEFAULT_CITY, groupByMonth } from '../../../core/trip-queries';
+import { DEFAULT_CITY, groupByMonth, OTHER_CITY } from '../../../core/trip-queries';
 import { TripStore } from '../../../core/trip-store';
 import { SyncButton } from '../../sync/sync-button/sync-button';
 
@@ -27,11 +27,16 @@ export class TripListPage {
   protected readonly groups = computed(() => groupByMonth(this.#readable(), this.#limit()));
   protected readonly hasMore = computed(() => this.#readable().length > this.#limit());
 
-  protected readonly defaultCity = DEFAULT_CITY;
   protected readonly tripCountMapping: Record<string, string> = {
     '=1': '# Fahrt',
     other: '# Fahrten',
   };
+
+  /** The default city is only left out if the whole trip stays within it. */
+  protected showCity(stop: Stop, otherStop: Stop): boolean {
+    if (stop.city === OTHER_CITY) return false;
+    return stop.city !== DEFAULT_CITY || otherStop.city !== DEFAULT_CITY;
+  }
 
   protected openLabel(trip: TripState): string {
     return trip.conflict ? 'Version auswählen' : 'Bearbeiten';

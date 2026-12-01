@@ -46,7 +46,6 @@
 
   &__city {
     color: var(--muted);
-    font-size: 0.75rem;
     font-weight: 400;
   }
 }
@@ -80,10 +79,6 @@
     &__stop:first-child::after {
       top: 1.1875rem;
       bottom: -0.4375rem;
-    }
-
-    &__city {
-      font-size: 0.875rem;
     }
   }
 

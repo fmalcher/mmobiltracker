@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { createRevision, type TripContent } from '@mmobiltracker/shared';
 import { EditLock } from '../../../core/edit-lock';
 import { TRIP_DB, TripDb } from '../../../core/trip-db';
+import { OTHER_CITY } from '../../../core/trip-queries';
 import { TripStore } from '../../../core/trip-store';
 import { TripListPage } from './trip-list-page';
 
@@ -170,6 +171,64 @@ describe('TripListPage', () => {
       TestBed.inject(EditLock).setEnabled(false);
       const { links } = await render(tripAt(13, 'a'));
       expect(links).toEqual(['Bearbeiten', '⇄ Rückfahrt erfassen']);
+    });
+  });
+
+  describe('cities', () => {
+    const cityTrip = (fromCity: string, toCity: string) => {
+      const n = ++revisionCounter;
+      return createRevision(
+        `city-${n}`,
+        {
+          from: { name: 'Hauptbahnhof', city: fromCity },
+          to: { name: 'Markt', city: toCity },
+          date: '2026-11-15',
+          priceCents: null,
+          comment: null,
+        },
+        { id: `rev-${n}`, createdAt: new Date().toISOString() },
+      );
+    };
+
+    /** Normalized full text of both route stops, including the screen-reader prefixes. */
+    const stops = async (fromCity: string, toCity: string) => {
+      await db.addFromServer([cityTrip(fromCity, toCity)]);
+      await store.refresh();
+      const fixture = TestBed.createComponent(TripListPage);
+      await fixture.whenStable();
+      const host = fixture.nativeElement as HTMLElement;
+      return Array.from(host.querySelectorAll('.route__stop'), (stop) =>
+        stop.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    };
+
+    const cases: [string, string, string, string][] = [
+      ['Leipzig', 'Leipzig', 'Von Hauptbahnhof', 'nach Markt'],
+      ['Berlin', 'Berlin', 'Von Berlin Hauptbahnhof', 'nach Berlin Markt'],
+      ['Leipzig', 'Berlin', 'Von Leipzig Hauptbahnhof', 'nach Berlin Markt'],
+      ['Berlin', 'Leipzig', 'Von Berlin Hauptbahnhof', 'nach Leipzig Markt'],
+      [OTHER_CITY, OTHER_CITY, 'Von Hauptbahnhof', 'nach Markt'],
+      ['Leipzig', OTHER_CITY, 'Von Leipzig Hauptbahnhof', 'nach Markt'],
+      [OTHER_CITY, 'Leipzig', 'Von Hauptbahnhof', 'nach Leipzig Markt'],
+      ['Berlin', OTHER_CITY, 'Von Berlin Hauptbahnhof', 'nach Markt'],
+      [OTHER_CITY, 'Berlin', 'Von Hauptbahnhof', 'nach Berlin Markt'],
+    ];
+
+    for (const [from, to, expectedFrom, expectedTo] of cases) {
+      it(`shows ${from} -> ${to} as "${expectedFrom}" and "${expectedTo}"`, async () => {
+        expect(await stops(from, to)).toEqual([expectedFrom, expectedTo]);
+      });
+    }
+
+    it('puts each city in its own element without parentheses', async () => {
+      await stops('Berlin', 'Hamburg');
+      const fixture = TestBed.createComponent(TripListPage);
+      await fixture.whenStable();
+      const cities = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.route__city'),
+        (city) => city.textContent,
+      );
+      expect(cities).toEqual(['Berlin', 'Hamburg']);
     });
   });
 });

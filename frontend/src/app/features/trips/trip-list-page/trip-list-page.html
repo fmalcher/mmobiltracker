@@ -39,16 +39,18 @@
               </p>
               <h3 class="route">
                 <span class="route__stop">
-                  <span class="sr-only">Von </span>{{ trip.current.from.name }}
-                  @if (trip.current.from.city !== defaultCity) {
+                  <span class="sr-only">Von </span>
+                  @if (showCity(trip.current.from, trip.current.to)) {
                     <span class="route__city">{{ trip.current.from.city }}</span>
                   }
+                  {{ trip.current.from.name }}
                 </span>
                 <span class="route__stop">
-                  <span class="sr-only"> nach </span>{{ trip.current.to.name }}
-                  @if (trip.current.to.city !== defaultCity) {
+                  <span class="sr-only"> nach </span>
+                  @if (showCity(trip.current.to, trip.current.from)) {
                     <span class="route__city">{{ trip.current.to.city }}</span>
                   }
+                  {{ trip.current.to.name }}
                 </span>
               </h3>
               @if (trip.current.comment) {
