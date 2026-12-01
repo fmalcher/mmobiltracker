@@ -51,6 +51,7 @@ npm run e2e -- -g "Autocomplete"      # single e2e test
 
 ## Conventions
 
+- Work and commit directly on `main` by default. Create a branch only when asked to.
 - UI texts are German and use "du", including errors and aria labels. Code, comments, route paths, query parameters and API are English.
 - Routed components end with `Page` (`TripListPage` in `trip-list-page/`). Lazy loading goes inline into the route.
 - ES private fields (`#foo`), never TypeScript `private`. Exception: Angular queries such as `viewChild` do not support them and are `protected`.
