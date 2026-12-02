@@ -1,6 +1,7 @@
 {
   "name": "mmobiltracker-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "npm@12.0.1",
   "engines": {

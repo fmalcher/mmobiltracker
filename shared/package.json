@@ -2,6 +2,7 @@
   "name": "@mmobiltracker/shared",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
